@@ -8,6 +8,10 @@ updates:
       time: "07:00"
       timezone: "Africa/Lagos"
     open-pull-requests-limit: 5
+    ignore:
+      # Major versions (e.g. Express 5, EJS 7) need testing first; security fixes still arrive.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       security-and-patches:
         update-types: ["patch", "minor"]
