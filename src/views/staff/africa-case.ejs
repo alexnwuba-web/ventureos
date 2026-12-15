@@ -1,0 +1,36 @@
+<%- include('../partials/head') %>
+<div class="wrap">
+  <p class="small"><a href="/staff/africa">← Questions about entering Africa</a></p>
+  <div class="row between">
+    <div>
+      <h1><%= c.company %></h1>
+      <div class="row"><span class="muted"><%= c.ref %></span><span class="badge"><%= AF.STATUS_LABEL[c.status] %></span><span class="badge"><%= c.lang === 'fr' ? 'Answer in French' : 'Answer in English' %></span><span class="badge kind"><%= c.country %></span></div>
+      <p class="small muted" style="margin:6px 0 0"><%= c.name %><%= c.role ? ', ' + c.role : '' %> · <a href="mailto:<%= c.email %>"><%= c.email %></a> · <%= c.home_country || '—' %> · asked <%= when(c.created_at) %></p>
+    </div>
+  </div>
+  <% if (notice === 'answered') { %><div class="notice ok" style="margin-top:14px">Answer sent to the company.</div><% } %>
+  <% if (notice === 'invited') { %><div class="notice ok" style="margin-top:14px">Invitation to apply to Scale in Africa sent.</div><% } %>
+  <div class="card">
+    <h3 style="margin-top:0">The question</h3>
+    <p class="small"><b>Sector:</b> <%= c.sector %> · <b>Stage:</b> <%= AF.STAGES[c.company_stage].en %> · <b>Timing:</b> <%= AF.TIMING[c.timing].en %></p>
+    <p class="small"><b>Objective:</b></p><p class="answer"><%= c.objective %></p>
+    <p class="small"><b>Question:</b></p><p class="answer"><%= c.question %></p>
+  </div>
+  <% if (canRun) { %>
+  <form class="card" method="post" action="/staff/africa/<%= c.ref %>/answer">
+    <h3 style="margin-top:0"><%= c.answer ? 'Answer sent ' + when(c.answered_at) + ' — send an updated answer' : 'Answer' %></h3>
+    <p class="small muted">Write it in <%= c.lang === 'fr' ? 'French' : 'English' %>. The company receives this by email, with a note that it is not legal or investment advice.</p>
+    <div class="field"><textarea name="answer" required style="min-height:160px"><%= c.answer || '' %></textarea></div>
+    <label class="checkline"><input type="checkbox" name="library" <%= c.library ? 'checked' : '' %>><span>Add to the public answers library (write it without naming the company or person)</span></label>
+    <div class="field"><label class="lbl">Question for the library</label><input type="text" name="library_question" value="<%= c.library_question || '' %>" maxlength="600"></div>
+    <div class="field"><label class="lbl">Answer for the library</label><textarea name="library_answer"><%= c.library_answer || '' %></textarea></div>
+    <div class="field"><label class="lbl">Internal note</label><input type="text" name="staff_note" value="<%= c.staff_note || '' %>"></div>
+    <button class="btn small" type="submit" data-confirm="Send this answer to the company?">Send the answer</button>
+  </form>
+  <div class="row">
+    <form method="post" action="/staff/africa/<%= c.ref %>/invite"><button class="btn small ghost" type="submit" data-confirm="Invite this company to apply to Scale in Africa?">Invite to apply to Scale in Africa</button></form>
+    <% if (c.status !== 'closed') { %><form method="post" action="/staff/africa/<%= c.ref %>/close"><button class="btn small ghost" type="submit">Close</button></form><% } %>
+  </div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

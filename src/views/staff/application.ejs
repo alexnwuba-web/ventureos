@@ -7,7 +7,7 @@
   const actionLabels = { submitted: 'Sent by founder', resubmitted: 'Sent back by founder', created: 'Started', status: 'Stage changed', 'answers.saved': 'Answers saved',
     'document.uploaded': 'Document uploaded', 'document.removed': 'Document removed', 'document.opened': 'Document opened', 'document.accepted': 'Document accepted', 'document.rejected': 'Document returned',
     'reviewer.assigned': 'Reviewer assigned', 'reviewer.removed': 'Reviewer removed', 'conflict.none': 'Reviewer declared no conflict', 'conflict.declared': 'Reviewer declared a conflict',
-    'review.saved': 'Review saved', 'review.sent': 'Review sent', message: 'Message', note: 'Partner discussion', kinds: 'Request changed', cohort: 'Cohort set' };
+    'review.saved': 'Review saved', 'review.sent': 'Review sent', message: 'Message', note: 'Partner discussion', kinds: 'Request changed', cohort: 'Cohort set', 'scoping.saved': 'Scoping saved', 'scoping.complete': 'Scoping completed' };
 %>
 <div class="wrap">
   <p class="small"><a href="/staff">← Applications</a></p>
@@ -27,6 +27,7 @@
     <button class="btn ghost small noprint" onclick="window.print()">Print</button>
   </div>
   <% if (notice === 'invited') { %><div class="notice ok" style="margin-top:14px">Meeting invitation sent with a calendar invitation.</div><% } %>
+  <% if (notice === 'scoping') { %><div class="notice ok" style="margin-top:14px">Scoping saved.</div><% } %>
   <% if (notice === 'moved') { %><div class="notice ok" style="margin-top:14px">Stage changed and the founder has been emailed.</div><% } %>
   <% if (notice === 'posted') { %><div class="notice ok" style="margin-top:14px">Posted to the partner discussion. Any partners you ticked have been emailed.</div><% } %>
   <% if (notice === 'review-sent') { %><div class="notice ok" style="margin-top:14px">Your review has been sent.</div><% } %>
@@ -149,6 +150,19 @@
                         <button class="btn small ghost" type="submit">Set</button>
                       </form>
                     <% } %>
+                  </div>
+                <% } %>
+              </td></tr>
+            <% } %>
+            <% const known = new Set(docList.map((d) => d.key)); const extra = docs.filter((x) => !known.has(x.doc_type)); %>
+            <% if (extra.length) { %>
+              <tr><td><b>Sent with messages and requests</b><div class="small muted">Filed under the message reference</div></td><td>
+                <% for (const x of extra) { %>
+                  <div class="row small" style="margin-bottom:6px">
+                    <a href="/files/<%= x.id %>" target="_blank"><%= x.filename %></a>
+                    <span class="muted"><%= Math.round((x.size || 0) / 1024) %> KB · <%= date(x.created_at) %></span>
+                    <% if (x.note) { %><span class="badge muted"><%= x.note %></span><% } %>
+                    <% if (x.message_id) { %><a href="#m-<%= x.message_id %>">see message</a><% } %>
                   </div>
                 <% } %>
               </td></tr>
@@ -327,7 +341,7 @@
       <div id="talk" data-panel="main">
       <nav class="subtabs noprint" data-tabs="talk">
         <% if (canDiscuss) { %><a href="#discussion">Partner discussion<% if (nNew) { %> <span class="count"><%= nNew %></span><% } %></a><% } %>
-        <% if (staff !== 'reviewer') { %><a href="#messages">Messages with the founder <span class="tabn"><%= messages.length %></span></a><% } %>
+        <% if (staff !== 'reviewer') { const aw = messages.filter((m) => m.awaiting).length; %><a href="#messages">Messages with the founder <span class="tabn"><%= messages.length %><%= aw ? ' · ' + aw + ' awaiting reply' : '' %></span></a><% } %>
       </nav>
       <% if (canDiscuss) { const myReviewOpen = staff === 'reviewer' && !(mine.length && mine.every((rv) => rv.submitted_at) && mine.length >= rubrics.length); %>
       <section id="discussion" data-panel="talk">
@@ -381,11 +395,26 @@
         <div class="card">
           <% if (!messages.length) { %><p class="muted">None yet.</p><% } %>
           <% for (const msg of messages) { %>
-            <div class="msg <%= msg.staff_role ? 'staff' : '' %>"><div class="who"><%= msg.author_name || '—' %><%= msg.staff_role ? '' : ' (founder)' %> · <%= when(msg.created_at) %></div><div class="answer"><%= msg.body %></div></div>
+            <div class="msg <%= msg.fromFounder ? '' : 'staff' %>" id="m-<%= msg.id %>">
+              <div class="who"><b><%= msg.ref || '' %></b> · <%= msg.author_name || '—' %><%= msg.fromFounder ? ' (founder)' : '' %> · <%= when(msg.created_at) %>
+                <% if (msg.parent_ref) { %> · in reply to <a href="#m-<%= msg.reply_to %>"><%= msg.parent_ref %></a><% } %>
+                <% if (msg.awaiting) { %> <span class="badge amber">Awaiting reply</span><% } else if (!msg.fromFounder && msg.replies.length) { %> <span class="badge green">Replied <%= date(msg.replies[0].created_at) %> (<%= msg.replies.map((x) => x.ref).join(', ') %>)</span><% } %></div>
+              <div class="answer"><%= msg.body %></div>
+              <% if (msg.files.length) { %><div class="small" style="margin-top:6px">📎 <% msg.files.forEach((f, i) => { %><%= i ? ' · ' : '' %><a href="/files/<%= f.id %>" target="_blank"><%= f.filename %></a> <span class="muted">(<%= Math.round((f.size || 0) / 1024) %> KB)</span><% }) %> <span class="muted">— filed in <a href="#documents">Documents</a></span></div><% } %>
+              <% if (!msg.fromFounder && canRun && !msg.replies.length) { %>
+                <form method="post" action="/staff/a/<%= app.ref %>/message/<%= msg.id %>/settle" class="noprint" style="margin-top:6px">
+                  <% if (msg.needs_reply) { %><button class="linkbtn small" type="submit">Mark as no reply needed</button><% } else { %><input type="hidden" name="reopen" value="yes"><button class="linkbtn small" type="submit">Wait for a reply</button><% } %>
+                </form>
+              <% } %>
+            </div>
           <% } %>
           <form method="post" action="/staff/a/<%= app.ref %>/message" class="noprint">
             <textarea name="body" required placeholder="Message to the founder…"></textarea>
-            <div class="row" style="margin-top:8px"><button class="btn small" type="submit">Send to founder</button></div>
+            <div class="row" style="margin-top:8px">
+              <label class="choice"><input type="checkbox" name="no_reply" value="yes"> <span>No reply needed (just information)</span></label>
+              <button class="btn small" type="submit">Send to founder</button>
+            </div>
+            <p class="help" style="margin-top:4px">Each message gets a reference (for example <%= app.ref %>-M01) shown in the email subject. The founder replies against it in VentureOS, and any files they attach are filed in Documents.</p>
           </form>
         </div>
       </section>
@@ -429,6 +458,20 @@
         </div>
       <% } else if (app.assignment && app.assignment.conflict !== 'none') { %>
         <div class="notice warn">You declared a conflict: <%= app.assignment.conflict %>. You will not score this application.</div>
+      <% } %>
+
+      <% if (canRun) { %>
+        <form class="card" method="post" action="/staff/a/<%= app.ref %>/scoping" id="scoping">
+          <h3 style="margin-top:0">Scoping</h3>
+          <p class="small muted">Before work starts, record the pathway, the priorities and the commercial terms agreed with the founder.
+            <% if (!scoping || !scoping.complete) { %><b>Not yet complete.</b><% } else { %><b>Complete</b> — <%= scoping.by_name || 'staff' %>, <%= when(scoping.recorded_at) %>.<% } %></p>
+          <div class="field"><label class="lbl">Pathway</label><select name="pathway"><option value="">Choose…</option>
+            <% for (const [k, v] of Object.entries(PATHWAYS)) { %><option value="<%= k %>" <%= scoping && scoping.pathway === k ? 'selected' : '' %>><%= v %></option><% } %></select></div>
+          <div class="field"><label class="lbl">Priorities</label><textarea name="priorities"><%= scoping ? scoping.priorities || '' : '' %></textarea></div>
+          <div class="field"><label class="lbl">Commercial terms agreed</label><textarea name="terms"><%= scoping ? scoping.terms || '' : '' %></textarea></div>
+          <label class="checkline"><input type="checkbox" name="complete" <%= scoping && scoping.complete ? 'checked' : '' %>><span>Scoping is complete; work can begin</span></label>
+          <button class="btn small" type="submit" style="margin-top:8px">Save scoping</button>
+        </form>
       <% } %>
 
       <% if (NEXT.length && staff !== 'reviewer' && staff !== 'finance') { %>

@@ -14,7 +14,7 @@ r.get('/', async (req, res) => {
   const cohorts = await db.many(`SELECT c.*, k.name AS campus_name, k.city AS campus_city FROM cohorts c LEFT JOIN campuses k ON k.id = c.campus_id
     WHERE c.public AND c.status IN ('planned','open','running') ORDER BY (c.status = 'open') DESC, c.starts_on NULLS LAST, c.created_at`);
   const E = require('../domain/events');
-  res.render('public/home', { title: 'VentureOS — Make. Grow. Create.', kinds: Q.KINDS, interests, campuses, cohorts, events: await E.upcoming(), E, P: require('../domain/portal'), SG: Q.SG_PROGRAMMES });
+  res.render('public/home', { title: 'VentureOS — Make. Grow. Create.', kinds: Q.KINDS, interests, campuses, cohorts, events: await E.upcoming(), E, P: require('../domain/portal'), SG: Q.SG_PROGRAMMES, CAPITAL: Q.CAPITAL });
 });
 
 r.get('/signin', (req, res) => {
@@ -93,6 +93,8 @@ const PARTNER_INTERESTS = {
   invest: 'Invest in or lend to VentureOS ventures',
 };
 const ORG_TYPES = ['Foundation', 'Development-finance institution', 'Government or agency', 'Company', 'Investor or bank', 'University or research body', 'Donor', 'Ecosystem partner', 'Other'];
+r.get('/privacy', (req, res) => res.render('public/privacy', { title: 'Privacy policy' }));
+r.get('/terms', (req, res) => res.render('public/terms', { title: 'Terms of use' }));
 r.get('/partner', (req, res) => res.render('public/partner', { title: 'Partner with us', PARTNER_INTERESTS, ORG_TYPES, error: null, sent: req.query.sent === '1', b: {} }));
 r.post('/partner', async (req, res) => {
   const b = req.body || {};

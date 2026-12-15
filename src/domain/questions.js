@@ -533,6 +533,12 @@ const SECTIONS = [
   },
 ];
 
+/*
+ * Equity, debt and grant are shown to the public as one track, "Capital and investment readiness" (grant writing,
+ * investor introductions and funding readiness). Staff still review equity and debt as their own application types.
+ */
+const CAPITAL = { key: 'capital', label: 'Capital and investment readiness', blurb: 'Grant writing, investor introductions and funding readiness. Ask for equity, debt or a grant; ScaleGate reviews equity and debt requests and prepares you for investors.', kinds: ['equity', 'debt', 'grant'] };
+
 const KINDS = {
   programme: { label: 'ScaleGate programme', short: 'ScaleGate', blurb: 'Zero to Gate, Gate to Scale, Scale (including growth in Europe), the Dutch Startup Visa route, Venture Philanthropy, Creative and Cultural Industries, or Scale in Africa — ScaleGate\'s programmes, entered through VentureOS.' },
   residency: { label: 'VentureOS Center residency', short: 'Residency', blurb: 'A 6–12 month live-work-build place in Lagos for Make, Grow and Create ventures, with labs, studios, housing and the route to Europe.' },
@@ -609,4 +615,4 @@ const option = (f, v) => {
   return o ? (typeof o === 'string' ? o : o.label) : v;
 };
 
-module.exports = { SG_PROGRAMMES, SECTIONS, KINDS, PARTS, CURRENCIES, TRACKS, sectionsFor, field, visible, isRequired, filled, missing, option };
+module.exports = { SG_PROGRAMMES, SECTIONS, KINDS, CAPITAL, PARTS, CURRENCIES, TRACKS, sectionsFor, field, visible, isRequired, filled, missing, option };

@@ -72,6 +72,17 @@ decision. Every change, document opened and decision is in the history.
 The **innovator tab** records each venture's carrying costs (housing, meals, workspace, studio, services, uplift)
 less sponsorship, repayments, write-offs and conversions, with a running balance the founder can see.
 
+## The gateway to ScaleGate (December 2026, phase 1)
+
+- **Ask about entering Africa** (`/enter-africa`, English and French): European and international companies ask about a country
+  (first five: Nigeria, Ghana, The Gambia, Benin, Cameroon). Each question becomes a case (EA-26-0001) that staff answer in the
+  company's language from *Africa questions*, optionally add to the public answers library (anonymised), or turn into an invitation
+  to apply to Scale in Africa. Answers carry the note that ScaleGate does not give legal advice.
+- **Capital and investment readiness** is the public name of the funding track (grant, equity, debt). Staff still review equity and
+  debt as their own application types.
+- **Scoping**: on each application staff record the pathway, priorities and commercial terms before work starts.
+- Events are created by OxiEvents, not here. Concierge, the service catalogue, provider credentials and the clearance process are later phases.
+
 ## Put it on the Lagos server
 
 1. Download this code from GitHub (green **Code** button → **Download ZIP**) and unzip it.

@@ -1,0 +1,21 @@
+<%- include('../partials/head') %>
+<div class="wrap">
+  <h1>Questions about entering Africa</h1>
+  <p class="muted">European and international companies asking about a country. Answer within ten working days, in the language they chose. The public form is at <a href="/enter-africa">/enter-africa</a>.</p>
+  <% if (!cases.length) { %><div class="card muted">None yet.</div><% } %>
+  <% for (const c of cases) { const wd = workingDaysSince(c.created_at); %>
+    <div class="card">
+      <div class="row between">
+        <div><a href="/staff/africa/<%= c.ref %>"><b><%= c.company %></b></a> <span class="muted small">· <%= c.ref %> · <%= c.country %> · <%= c.sector %></span></div>
+        <div class="row">
+          <% if (c.status === 'new') { %><span class="badge <%= wd >= 10 ? 'red' : wd >= 7 ? 'amber' : 'muted' %>">Answer by <%= date(answerDue(c.created_at)) %></span><% } %>
+          <span class="badge"><%= c.lang === 'fr' ? 'Français' : 'English' %></span>
+          <span class="badge"><%= AF.STATUS_LABEL[c.status] %></span>
+        </div>
+      </div>
+      <p class="small" style="margin:8px 0 0"><%= c.name %><%= c.role ? ', ' + c.role : '' %> · <%= when(c.created_at) %></p>
+      <p class="small answer" style="margin:6px 0 0"><%= c.question.length > 220 ? c.question.slice(0, 220) + '…' : c.question %></p>
+    </div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

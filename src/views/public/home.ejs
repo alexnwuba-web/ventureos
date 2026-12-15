@@ -255,11 +255,17 @@
     <h2 class="vos-reveal">Apply — <em>it is free</em></h2>
     <p class="lead">One application can ask for more than one of these — for example a residency and equity together. Save as you go; nothing is sent until you press Send.</p>
     <div class="grid g2" style="margin-top:16px">
-      <% for (const [k, v] of Object.entries(kinds)) { %>
+      <% for (const [k, v] of Object.entries(kinds)) { if (CAPITAL.kinds.includes(k)) continue; %>
         <a class="card kindcard vos-reveal" href="<%= person ? '/my/new?kind=' + k : '/signin?next=' + encodeURIComponent('/my/new?kind=' + k) %>">
           <h3><%= v.label %></h3><p class="muted" style="margin:0"><%= v.blurb %></p>
         </a>
       <% } %>
+      <a class="card kindcard vos-reveal" href="<%= person ? '/my/new#capital' : '/signin?next=' + encodeURIComponent('/my/new') %>">
+        <h3><%= CAPITAL.label %></h3><p class="muted" style="margin:0"><%= CAPITAL.blurb %></p>
+      </a>
+      <a class="card kindcard vos-reveal" href="/enter-africa">
+        <h3>Ask about entering Africa</h3><p class="muted" style="margin:0">For European and international companies: ask ScaleGate Africa about a country, in English or French (Nigeria, Ghana, The Gambia, Benin, Cameroon), before you decide to apply.</p>
+      </a>
     </div>
     <div class="grid g2" style="margin-top:16px">
       <div class="notice ok" style="margin:0"><b>Applying is free, and always will be.</b> VentureOS never charges founders to apply, to be reviewed or to present.</div>
