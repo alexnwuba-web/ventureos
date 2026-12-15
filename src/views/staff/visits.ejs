@@ -7,5 +7,11 @@
     <a class="card" href="/staff/visits/<%= v.ref %>" style="display:block"><div class="row between"><div><b><%= v.person_name || v.person_email %></b> <span class="muted small">· <%= v.ref %> · <%= v.location_name %> · <%= date(v.arrive_on) %> to <%= date(v.depart_on) %></span></div>
       <div class="row"><% if (v.open) { %><span class="badge amber"><%= v.open %> to decide</span><% } %><span class="badge <%= s[1] %>"><%= s[0] %></span></div></div></a>
   <% } %>
+  <% if (isAdmin) { %>
+  <h2>Partner location staff</h2>
+  <p class="muted small">People who can confirm stays and spaces and mark arrivals and departures at a partner location.</p>
+  <% for (const l of locations) { %><div class="card small"><b><%= l.name %>, <%= l.city %></b><p class="muted" style="margin:6px 0"><%= staffAt.filter((u) => u.location_id === l.id).map((u) => u.name || u.email).join(', ') || 'No staff yet' %></p>
+    <form method="post" action="/staff/locations/<%= l.id %>/users" class="row"><input type="email" name="email" placeholder="Email" required><input type="text" name="name" placeholder="Name"><button class="btn small" type="submit">Add</button></form></div><% } %>
+  <% } %>
 </div>
 <%- include('../partials/foot') %>

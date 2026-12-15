@@ -61,7 +61,7 @@ r.get('/staff/visits', requireStaff(...STAFF, 'committee'), async (req, res) => 
       (SELECT count(*) FROM visit_items i WHERE i.visit_id = v.id AND i.status = 'requested')::int AS open
     FROM visits v JOIN locations l ON l.id = v.location_id JOIN people p ON p.id = v.person_id WHERE v.status <> 'draft'
     ORDER BY (v.status IN ('requested')) DESC, v.arrive_on`);
-  res.render('staff/visits', { title: 'Visits', list, V });
+  res.render('staff/visits', { title: 'Visits', list, V, isAdmin: req.staff === 'admin', locations: await db.many('SELECT * FROM locations WHERE active ORDER BY name'), staffAt: await db.many('SELECT u.location_id, p.email, p.name FROM location_users u JOIN people p ON p.id = u.person_id') });
 });
 r.get('/staff/visits/:ref', requireStaff(...STAFF, 'committee'), async (req, res) => {
   const v = await V.byRef(req.params.ref);

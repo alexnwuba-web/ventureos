@@ -124,3 +124,12 @@ test('OxiEvents pushes events with a token and reads the sign-ups back', async (
   assert.equal(r.body.registrations[0].email, 'n@x.ng');
   delete process.env.VENTUREOS_OXIEVENTS_TOKEN;
 });
+
+test('an admin can add partner location staff from the Visits page', async () => {
+  const page = await admin.get('/staff/visits').expect(200);
+  assert.match(page.text, /Partner location staff/); assert.match(page.text, /Lamora/);
+  const loc = await db.one('SELECT id FROM locations');
+  await admin.post(`/staff/locations/${loc.id}/users`).type('form').send({ email: 'desk@lamora.test', name: 'Desk' }).expect(302);
+  assert.match((await admin.get('/staff/visits')).text, /Desk/);
+  await client.get('/staff/visits').expect(403);
+});
