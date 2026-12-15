@@ -118,3 +118,14 @@ document.addEventListener('change', function (e) {
   });
   window.addEventListener('hashchange', function () { open(decodeURIComponent(location.hash.slice(1))); ensureDefaults(); });
 })();
+
+/* Grouped menus: only one open at a time; close on outside click or Escape. */
+(function () {
+  var menus = function () { return document.querySelectorAll('.top nav details.menu'); };
+  document.addEventListener('toggle', function (e) {
+    if (!e.target.matches || !e.target.matches('.top nav details.menu') || !e.target.open) return;
+    menus().forEach(function (m) { if (m !== e.target) m.open = false; });
+  }, true);
+  document.addEventListener('click', function (e) { menus().forEach(function (m) { if (!m.contains(e.target)) m.open = false; }); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') menus().forEach(function (m) { m.open = false; }); });
+})();

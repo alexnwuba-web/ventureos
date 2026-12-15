@@ -32,17 +32,35 @@
     <nav>
       <span data-oxi-lang></span>
       <% if (person) { %>
-        <% if (staff) { %>
-          <a href="/staff" class="<%= path.startsWith('/staff/a') || path === '/staff' ? 'on' : '' %>">Applications</a>
+        <% if (staff) {
+          const isOn = (p) => path === p || path.startsWith(p + '/');
+          const officer = ['admin', 'officer'].includes(staff);
+          const groups = [
+            { label: 'Programme', show: ['admin', 'officer', 'committee'].includes(staff), items: [['/staff/meetings', 'Meetings'], ['/staff/events', 'Events'], ['/staff/cohorts', 'Cohorts'], ['/staff/visits', 'Visits', officer]] },
+            { label: 'Services', show: officer, items: [['/staff/providers', 'Providers'], ['/staff/catalogue', 'Catalogue'], ['/staff/briefs', 'Briefs'], ['/staff/questions', 'Q&A'], ['/staff/match', 'Matchmaking']] },
+            { label: 'Markets', show: officer, items: [['/staff/africa', 'Africa questions'], ['/staff/europe', 'Europe questions'], ['/staff/partners', 'Partners']] },
+            { label: 'Site', show: staff === 'admin', items: [['/staff/site', 'Front page'], ['/staff/people', 'Staff']] }
+          ];
+        %>
+          <a href="/staff" class="<%= path.startsWith('/staff/a/') || path === '/staff' ? 'on' : '' %>">Applications</a>
           <a href="/staff/discussions" class="<%= path.startsWith('/staff/discussions') ? 'on' : '' %>">Discussions<% if (typeof discussUnread !== 'undefined' && discussUnread) { %> <span class="count" title="<%= discussUnread %> unread"><%= discussUnread %></span><% } %></a>
-          <% if (['admin', 'officer', 'committee'].includes(staff)) { %><a href="/staff/meetings" class="<%= path.startsWith('/staff/meetings') ? 'on' : '' %>">Meetings</a><a href="/staff/events" class="<%= path.startsWith('/staff/events') ? 'on' : '' %>">Events</a><a href="/staff/cohorts" class="<%= path.startsWith('/staff/cohorts') ? 'on' : '' %>">Cohorts</a><% } %>
           <% if (['admin', 'finance', 'committee'].includes(staff)) { %><a href="/staff/tab" class="<%= path.startsWith('/staff/tab') ? 'on' : '' %>">Innovator tab</a><% } %>
-          <% if (['admin', 'officer'].includes(staff)) { %><a href="/staff/partners" class="<%= path.startsWith('/staff/partners') ? 'on' : '' %>">Partners</a><a href="/staff/africa" class="<%= path.startsWith('/staff/africa') ? 'on' : '' %>">Africa questions</a><a href="/staff/providers" class="<%= path.startsWith('/staff/providers') ? 'on' : '' %>">Providers</a><a href="/staff/catalogue" class="<%= path.startsWith('/staff/catalogue') ? 'on' : '' %>">Catalogue</a><a href="/staff/briefs" class="<%= path.startsWith('/staff/briefs') ? 'on' : '' %>">Briefs</a><a href="/staff/questions" class="<%= path.startsWith('/staff/questions') ? 'on' : '' %>">Q&amp;A</a><a href="/staff/match" class="<%= path.startsWith('/staff/match') ? 'on' : '' %>">Matchmaking</a><a href="/staff/europe" class="<%= path.startsWith('/staff/europe') ? 'on' : '' %>">Europe questions</a><a href="/staff/visits" class="<%= path.startsWith('/staff/visits') ? 'on' : '' %>">Visits</a><% } %><% if (staff === 'admin') { %><a href="/staff/site" class="<%= path.startsWith('/staff/site') ? 'on' : '' %>">Front page</a><a href="/staff/people" class="<%= path.startsWith('/staff/people') ? 'on' : '' %>">Staff</a><% } %>
+          <% groups.filter((g) => g.show).forEach((g) => { const it = g.items.filter((i) => i[2] === undefined || i[2]); const active = it.some((i) => isOn(i[0])); %>
+            <details class="menu<%= active ? ' menu--on' : '' %>"><summary><%= g.label %></summary>
+              <div class="menu__list"><% it.forEach((i) => { %><a href="<%= i[0] %>" class="<%= isOn(i[0]) ? 'on' : '' %>"><%= i[1] %></a><% }) %></div>
+            </details>
+          <% }) %>
         <% } %>
+        <% if (staff) { const my = [['/my', 'My applications', path === '/my' || path.startsWith('/my/a')], ['/my/briefs', 'My briefs'], ['/my/questions', 'Ask'], ['/my/match', 'Matchmaking'], ['/my/visits', 'Visits']]; if (typeof isProvider !== 'undefined' && isProvider) my.push(['/provide', 'Provider']); const myOn = path.startsWith('/my') || path.startsWith('/provide'); %>
+          <details class="menu menu--right<%= myOn ? ' menu--on' : '' %>"><summary>My account</summary>
+            <div class="menu__list"><% my.forEach((i) => { const on = i[2] !== undefined ? i[2] : path.startsWith(i[0]); %><a href="<%= i[0] %>" class="<%= on ? 'on' : '' %>"><%= i[1] %></a><% }) %></div>
+          </details>
+        <% } else { %>
         <a href="/my" class="<%= path.startsWith('/my') ? 'on' : '' %>"><%= staff ? 'My applications' : 'Your applications' %></a>
         <a href="/my/briefs" class="<%= path.startsWith('/my/briefs') ? 'on' : '' %>">Briefs</a><a href="/my/questions" class="<%= path.startsWith('/my/questions') ? 'on' : '' %>">Ask</a><a href="/my/match" class="<%= path.startsWith('/my/match') ? 'on' : '' %>">Matchmaking</a>
         <a href="/my/visits" class="<%= path.startsWith('/my/visits') ? 'on' : '' %>">Visits</a>
         <% if (typeof isProvider !== 'undefined' && isProvider) { %><a href="/provide" class="<%= path.startsWith('/provide') ? 'on' : '' %>">Provider</a><% } %>
+        <% } %>
         <form method="post" action="/signout" style="display:inline"><button type="submit">Sign out</button></form>
       <% } else { %>
         <a href="/#scalegate">Programmes</a>
