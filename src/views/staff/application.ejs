@@ -7,7 +7,7 @@
   const actionLabels = { submitted: 'Sent by founder', resubmitted: 'Sent back by founder', created: 'Started', status: 'Stage changed', 'answers.saved': 'Answers saved',
     'document.uploaded': 'Document uploaded', 'document.removed': 'Document removed', 'document.opened': 'Document opened', 'document.accepted': 'Document accepted', 'document.rejected': 'Document returned',
     'reviewer.assigned': 'Reviewer assigned', 'reviewer.removed': 'Reviewer removed', 'conflict.none': 'Reviewer declared no conflict', 'conflict.declared': 'Reviewer declared a conflict',
-    'review.saved': 'Review saved', 'review.sent': 'Review sent', message: 'Message', note: 'Partner discussion', kinds: 'Request changed', cohort: 'Cohort set' };
+    'review.saved': 'Review saved', 'review.sent': 'Review sent', message: 'Message', note: 'Partner discussion', kinds: 'Request changed', cohort: 'Cohort set', 'scoping.saved': 'Scoping saved', 'scoping.complete': 'Scoping completed' };
 %>
 <div class="wrap">
   <p class="small"><a href="/staff">← Applications</a></p>
@@ -27,6 +27,7 @@
     <button class="btn ghost small noprint" onclick="window.print()">Print</button>
   </div>
   <% if (notice === 'invited') { %><div class="notice ok" style="margin-top:14px">Meeting invitation sent with a calendar invitation.</div><% } %>
+  <% if (notice === 'scoping') { %><div class="notice ok" style="margin-top:14px">Scoping saved.</div><% } %>
   <% if (notice === 'moved') { %><div class="notice ok" style="margin-top:14px">Stage changed and the founder has been emailed.</div><% } %>
   <% if (notice === 'posted') { %><div class="notice ok" style="margin-top:14px">Posted to the partner discussion. Any partners you ticked have been emailed.</div><% } %>
   <% if (notice === 'review-sent') { %><div class="notice ok" style="margin-top:14px">Your review has been sent.</div><% } %>
@@ -457,6 +458,20 @@
         </div>
       <% } else if (app.assignment && app.assignment.conflict !== 'none') { %>
         <div class="notice warn">You declared a conflict: <%= app.assignment.conflict %>. You will not score this application.</div>
+      <% } %>
+
+      <% if (canRun) { %>
+        <form class="card" method="post" action="/staff/a/<%= app.ref %>/scoping" id="scoping">
+          <h3 style="margin-top:0">Scoping</h3>
+          <p class="small muted">Before work starts, record the pathway, the priorities and the commercial terms agreed with the founder.
+            <% if (!scoping || !scoping.complete) { %><b>Not yet complete.</b><% } else { %><b>Complete</b> — <%= scoping.by_name || 'staff' %>, <%= when(scoping.recorded_at) %>.<% } %></p>
+          <div class="field"><label class="lbl">Pathway</label><select name="pathway"><option value="">Choose…</option>
+            <% for (const [k, v] of Object.entries(PATHWAYS)) { %><option value="<%= k %>" <%= scoping && scoping.pathway === k ? 'selected' : '' %>><%= v %></option><% } %></select></div>
+          <div class="field"><label class="lbl">Priorities</label><textarea name="priorities"><%= scoping ? scoping.priorities || '' : '' %></textarea></div>
+          <div class="field"><label class="lbl">Commercial terms agreed</label><textarea name="terms"><%= scoping ? scoping.terms || '' : '' %></textarea></div>
+          <label class="checkline"><input type="checkbox" name="complete" <%= scoping && scoping.complete ? 'checked' : '' %>><span>Scoping is complete; work can begin</span></label>
+          <button class="btn small" type="submit" style="margin-top:8px">Save scoping</button>
+        </form>
       <% } %>
 
       <% if (NEXT.length && staff !== 'reviewer' && staff !== 'finance') { %>

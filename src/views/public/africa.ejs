@@ -1,0 +1,55 @@
+<%- include('../partials/head') %>
+<div class="wrap narrow" lang="<%= lang %>">
+  <p class="eyebrow"><%= L.eyebrow %></p>
+  <div class="row between"><h1><%= L.h1 %></h1><a class="small" href="/enter-africa?lang=<%= lang === 'fr' ? 'en' : 'fr' %>" hreflang="<%= lang === 'fr' ? 'en' : 'fr' %>"><%= L.other_lang %></a></div>
+  <p class="lead"><%= L.lead %></p>
+  <div class="card small" style="margin:14px 0">
+    <b><%= L.countries_h %></b>
+    <ul style="margin:8px 0 0;padding-left:18px">
+      <% for (const c of AF.COUNTRIES) { %><li><b><%= c.label[lang] %></b> — <%= c.speaks[lang] %> · <span class="muted"><%= c.law[lang] %></span></li><% } %>
+    </ul>
+  </div>
+  <% if (sent) { %>
+    <div class="notice ok"><b><%= L.thanks_h %></b> <%= sent %> — <%= L.thanks %></div>
+  <% } else { %>
+  <% if (error) { %><div class="notice err"><%= error %></div><% } %>
+  <form class="card" method="post" action="/enter-africa">
+    <input type="hidden" name="lang" value="<%= lang %>">
+    <div class="grid g2">
+      <div class="field"><label class="lbl"><%= L.f_name %><span class="req">*</span></label><input type="text" name="name" value="<%= b.name || '' %>" required maxlength="120"></div>
+      <div class="field"><label class="lbl"><%= L.f_role %></label><input type="text" name="role" value="<%= b.role || '' %>" maxlength="120"></div>
+      <div class="field"><label class="lbl"><%= L.f_company %><span class="req">*</span></label><input type="text" name="company" value="<%= b.company || '' %>" required maxlength="160"></div>
+      <div class="field"><label class="lbl"><%= L.f_email %><span class="req">*</span></label><input type="email" name="email" value="<%= b.email || '' %>" required></div>
+      <div class="field"><label class="lbl"><%= L.f_home %></label><input type="text" name="home_country" value="<%= b.home_country || '' %>" maxlength="80"></div>
+      <div class="field"><label class="lbl"><%= L.f_country %><span class="req">*</span></label>
+        <select name="country" required>
+          <option value=""><%= L.f_choose %></option>
+          <% for (const c of AF.COUNTRIES) { %><option value="<%= c.value %>" <%= b.country === c.value ? 'selected' : '' %>><%= c.label[lang] %></option><% } %>
+          <option value="other" <%= b.country === 'other' ? 'selected' : '' %>><%= L.f_other %></option>
+        </select></div>
+      <div class="field"><label class="lbl"><%= L.f_other_name %></label><input type="text" name="other_country" value="<%= b.other_country || '' %>" maxlength="80"></div>
+      <div class="field"><label class="lbl"><%= L.f_sector %><span class="req">*</span></label><input type="text" name="sector" value="<%= b.sector || '' %>" required maxlength="200"></div>
+      <div class="field"><label class="lbl"><%= L.f_stage %><span class="req">*</span></label>
+        <select name="company_stage" required><option value=""><%= L.f_choose %></option>
+          <% for (const [k, v] of Object.entries(AF.STAGES)) { %><option value="<%= k %>" <%= b.company_stage === k ? 'selected' : '' %>><%= v[lang] %></option><% } %></select></div>
+      <div class="field"><label class="lbl"><%= L.f_timing %><span class="req">*</span></label>
+        <select name="timing" required><option value=""><%= L.f_choose %></option>
+          <% for (const [k, v] of Object.entries(AF.TIMING)) { %><option value="<%= k %>" <%= b.timing === k ? 'selected' : '' %>><%= v[lang] %></option><% } %></select></div>
+    </div>
+    <div class="field"><label class="lbl"><%= L.f_objective %><span class="req">*</span></label><textarea name="objective" required maxlength="3000"><%= b.objective || '' %></textarea></div>
+    <div class="field"><label class="lbl"><%= L.f_question %><span class="req">*</span></label><textarea name="question" required maxlength="4000"><%= b.question || '' %></textarea></div>
+    <div class="field"><label class="lbl"><%= L.f_lang %></label>
+      <select name="answer_lang" style="max-width:220px"><option value="en" <%= (b.answer_lang || lang) === 'en' ? 'selected' : '' %>>English</option><option value="fr" <%= (b.answer_lang || lang) === 'fr' ? 'selected' : '' %>>Français</option></select></div>
+    <div style="position:absolute;left:-9999px" aria-hidden="true"><label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+    <label class="checkline" style="margin-bottom:16px"><input type="checkbox" name="consent" required><span><%= L.f_consent %></span></label>
+    <button class="btn gold" type="submit"><%= L.send %></button>
+    <p class="small muted" style="margin:10px 0 0"><%= L.disclaimer %></p>
+  </form>
+  <% } %>
+  <h2 style="margin-top:34px"><%= L.library_h %></h2>
+  <% if (!library.length) { %><p class="muted"><%= L.library_none %></p><% } %>
+  <% for (const e of library) { %>
+    <div class="card small" lang="<%= e.lang %>"><b><%= e.library_question %></b> <span class="badge"><%= e.country %></span><p style="margin:8px 0 0;white-space:pre-line"><%= e.library_answer %></p></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

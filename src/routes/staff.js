@@ -110,11 +110,34 @@ r.get('/staff/a/:ref', async (req, res) => {
   const canSeeAnswers = req.staff !== 'reviewer' || (app.assignment && app.assignment.conflict === 'none');
   const meetings = canSeeAnswers ? await P.meetingsOf(app.id) : [];
   const followups = canSeeAnswers ? await P.followupsOf(app.id) : { actions: [], requests: [] };
-  res.render('staff/application', { title: `${app.venture_name} · ${app.ref}`, app, answers: canSeeAnswers ? answers : {}, canSeeAnswers, docs: canSeeAnswers ? docs : [],
+  const scoping = req.staff === 'reviewer' ? null : await db.one('SELECT s.*, p.name AS by_name FROM scoping s LEFT JOIN people p ON p.id = s.recorded_by WHERE s.application_id = $1', [app.id]);
+  res.render('staff/application', { title: `${app.venture_name} · ${app.ref}`, app, scoping, PATHWAYS, answers: canSeeAnswers ? answers : {}, canSeeAnswers, docs: canSeeAnswers ? docs : [],
     ready, analysis, assignments, reviews, meetings, followups, P, canMeet: ['admin', 'officer', 'committee'].includes(req.staff), canRun: canRun(req), mine, othersHidden, summaries, rubrics, messages, discussion, team, canDiscuss, replyTo, history, reviewersAvailable, cohorts,
     sections: Q.sectionsFor(app.kinds, app.stage), docList: D.docsFor(app.kinds, answers, app.stage), PARTS: Q.PARTS, RUBRICS: S.RUBRICS,
     // A practical challenge is for residencies; due diligence is for funding requests.
     NEXT: (W.NEXT[app.status] || []).filter((t) => (t !== 'challenge' || app.kinds.includes('residency')) && (t !== 'due_diligence' || app.kinds.some((k) => k !== 'residency'))), Q, isAdmin: isAdmin(req), notice: req.query.n || null });
+});
+
+// ── Scoping: the pathway, priorities and commercial terms agreed before work starts ──
+const PATHWAYS = {
+  founder_leads: 'The founder leads buyer conversations; ScaleGate advises',
+  scalegate_joins: 'ScaleGate joins every meeting',
+  scalegate_runs: 'ScaleGate runs the work',
+};
+r.post('/staff/a/:ref/scoping', async (req, res) => {
+  if (!canRun(req)) throw err(403, 'Only an administrator or an officer records the scoping.');
+  const app = await visible(req);
+  const b = req.body || {};
+  const pathway = PATHWAYS[b.pathway] ? b.pathway : null;
+  const priorities = String(b.priorities || '').trim().slice(0, 4000);
+  const terms = String(b.terms || '').trim().slice(0, 4000);
+  const complete = b.complete === 'on';
+  if (complete && (!pathway || !priorities || !terms)) throw err(400, 'To mark the scoping complete, choose the pathway and write the priorities and the commercial terms.');
+  await db.query(`INSERT INTO scoping (application_id, pathway, priorities, terms, complete, recorded_by, recorded_at) VALUES ($1,$2,$3,$4,$5,$6, now())
+    ON CONFLICT (application_id) DO UPDATE SET pathway = EXCLUDED.pathway, priorities = EXCLUDED.priorities, terms = EXCLUDED.terms, complete = EXCLUDED.complete, recorded_by = EXCLUDED.recorded_by, recorded_at = now()`,
+  [app.id, pathway, priorities || null, terms || null, complete, req.person.id]);
+  await audit(req.person.id, app.id, complete ? 'scoping.complete' : 'scoping.saved', { pathway });
+  res.redirect(`/staff/a/${app.ref}?n=scoping`);
 });
 
 r.post('/staff/a/:ref/status', async (req, res) => {
