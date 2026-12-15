@@ -1,0 +1,10 @@
+<% for (const i of items) { const s = V.STATUS[i.status] || [i.status, 'muted']; %>
+  <div class="card small">
+    <div class="row between"><div><b><%= i.title %></b> <span class="badge"><%= V.KINDS[i.kind] %></span><% if (i.space) { %> <span class="muted"><%= V.SPACES[i.space] %></span><% } %>
+      <div class="muted"><%= i.starts_at ? when(i.starts_at) : '' %><%= i.ends_at ? ' to ' + when(i.ends_at) : '' %></div></div>
+      <span class="badge <%= s[1] %>"><%= s[0] %></span></div>
+    <% if (i.details) { %><p style="margin:6px 0 0"><%= i.details %></p><% } %>
+    <% if (i.note) { %><p class="muted" style="margin:6px 0 0">Note: <%= i.note %></p><% } %>
+    <% if (typeof actions === 'function') { %><%- actions(i) %><% } %>
+  </div>
+<% } %>

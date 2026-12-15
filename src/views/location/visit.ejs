@@ -1,0 +1,15 @@
+<%- include('../partials/head') %>
+<div class="wrap">
+  <p class="small"><a href="/location">← Visits</a></p>
+  <h1><%= v.person_name || v.person_email %></h1>
+  <p class="muted"><%= v.ref %> · <%= date(v.arrive_on) %> to <%= date(v.depart_on) %> · <%= v.guests %> guest(s) · <%= v.rooms %> room(s) · <%= V.MEAL_PLANS[v.meal_plan] %></p>
+  <% if (error) { %><div class="notice err"><%= error %></div><% } %>
+  <%- include('../partials/visit-items', { items, V, when, actions: (i) => {
+    if (!V.LOCATION_KINDS.includes(i.kind)) return '';
+    const to = (V.NEXT[i.status] || []).filter((t) => V.mayMove(i, t, { isLocation: true }));
+    if (!to.length) return '';
+    return `<form method="post" action="/location/visits/${v.ref}/items/${i.id}" class="row" style="margin-top:6px"><input type="text" name="note" placeholder="Note (needed to decline)" style="flex:1;min-width:200px">` + to.map((t) => `<button class="btn small ${t === 'declined' ? 'ghost' : ''}" name="to" value="${t}" type="submit">${t[0].toUpperCase() + t.slice(1)}</button>`).join('') + '</form>';
+  } }) %>
+  <p class="small muted">Meetings, partner appointments and legal sessions are arranged by VentureOS and shown for your information.</p>
+</div>
+<%- include('../partials/foot') %>

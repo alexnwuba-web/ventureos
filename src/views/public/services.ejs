@@ -1,0 +1,19 @@
+<%- include('../partials/head') %>
+<div class="wrap">
+  <p class="eyebrow">ScaleGate Africa · Setting up in Africa</p>
+  <h1>Services for setting up in Africa</h1>
+  <p class="lead">Company registration, product registration, tax and permits, legal and investment advice, accounting, customs, banking, recruitment and translation, delivered by vetted partners in each country. Prices include ScaleGate's platform fee.</p>
+  <div class="notice"><%= PV.DISCLAIMER %> Legal systems differ by country and the requirements are confirmed by the partner lawyers.</div>
+  <div class="row" style="margin:14px 0"><a class="badge <%= !country ? 'kind' : '' %>" href="/services">All countries</a><% for (const c of PV.COUNTRIES) { %><a class="badge <%= country === c ? 'kind' : '' %>" href="/services?country=<%= encodeURIComponent(c) %>"><%= c %></a><% } %></div>
+  <% for (const s of services) { %>
+    <div class="card small">
+      <div class="row between"><div><b><%= s.title %></b> <span class="badge"><%= s.country %></span> <span class="muted"><%= PV.CATEGORIES[s.category] %></span></div>
+        <div class="row"><% if (s.count) { %><span class="badge green"><%= s.from === 0 ? 'No charge' : 'From ' + full(s.from) + ' ' + s.currency %></span><% } else { %><span class="badge muted">Partners being added</span><% } %></div></div>
+      <% if (s.description) { %><p class="muted" style="margin:6px 0 0"><%= s.description %></p><% } %>
+      <% if (s.deliverable) { %><p class="small" style="margin:4px 0 0"><b>You get:</b> <%= s.deliverable %></p><% } %>
+      <% if (s.regulated) { %><p class="small muted" style="margin:4px 0 0">Given by a provider licensed in <%= s.country %>, not by ScaleGate.</p><% } %>
+    </div>
+  <% } %>
+  <p class="muted small">Ordering is arranged through VentureOS: <a href="/enter-africa">ask about entering Africa</a> and the team will guide you.</p>
+</div>
+<%- include('../partials/foot') %>

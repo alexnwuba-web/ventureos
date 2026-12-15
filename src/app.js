@@ -66,6 +66,8 @@ function createApp() {
   app.use(wrap(require('./routes/lang')));
   app.use(wrap(require('./routes/public')));
   app.use(wrap(require('./routes/africa')));
+  app.use(wrap(require('./routes/providers')));
+  app.use(wrap(require('./routes/visits')));
   app.use(wrap(require('./routes/my')));
   app.use(wrap(require('./routes/staff')));
   app.use(wrap(require('./routes/events')));

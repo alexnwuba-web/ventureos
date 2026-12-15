@@ -1,0 +1,24 @@
+<%- include('../partials/head') %>
+<div class="wrap narrow">
+  <p class="eyebrow">ScaleGate Africa · Provider network</p>
+  <h1>Register as a provider</h1>
+  <p class="lead">For lawyers, investment advisers and other service providers who serve companies setting up in Nigeria, Ghana, The Gambia, Benin and Cameroon. ScaleGate does not give legal or investment advice: legal and investment services are given by providers licensed in their own country, and you give them on your own responsibility.</p>
+  <% if (error) { %><div class="notice err"><%= error %></div><% } %>
+  <form class="card" method="post" action="/provide">
+    <div class="grid g2">
+      <div class="field"><label class="lbl">What kind of provider are you?<span class="req">*</span></label>
+        <select name="kind" required><option value="">Choose…</option><% for (const [k, v] of Object.entries(PV.KINDS)) { %><option value="<%= k %>" <%= b.kind === k ? 'selected' : '' %>><%= v %></option><% } %></select></div>
+      <div class="field"><label class="lbl">Firm or practice name<span class="req">*</span></label><input type="text" name="org_name" value="<%= b.org_name || '' %>" required maxlength="160"></div>
+      <div class="field"><label class="lbl">Contact name</label><input type="text" name="contact_name" value="<%= b.contact_name || '' %>" maxlength="120"></div>
+      <div class="field"><label class="lbl">Phone or WhatsApp</label><input type="tel" name="phone" value="<%= b.phone || '' %>"></div>
+      <div class="field"><label class="lbl">Website</label><input type="text" name="website" value="<%= b.website || '' %>"></div>
+    </div>
+    <div class="field"><label class="lbl">Languages you work in<span class="req">*</span></label>
+      <% for (const [k, v] of Object.entries(PV.LANGUAGES)) { %><label class="choice"><input type="checkbox" name="languages[]" value="<%= k %>" <%= [].concat(b.languages || []).includes(k) ? 'checked' : '' %>><span><%= v %></span></label><% } %></div>
+    <div class="field"><label class="lbl">About your practice</label><textarea name="about" maxlength="3000"><%= b.about || '' %></textarea></div>
+    <label class="checkline" style="margin-bottom:16px"><input type="checkbox" name="terms" required><span>I will only give legal or investment advice in countries where I am licensed to, on my own responsibility. ScaleGate is not a party to my advice, and may check my credentials, hide my services if a credential lapses, and control meetings arranged through VentureOS.</span></label>
+    <button class="btn gold" type="submit">Register</button>
+    <p class="small muted" style="margin:10px 0 0">After registering you upload your credentials for each country. ScaleGate checks them before you can offer services there.</p>
+  </form>
+</div>
+<%- include('../partials/foot') %>

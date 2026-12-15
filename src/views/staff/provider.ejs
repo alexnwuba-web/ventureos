@@ -1,0 +1,37 @@
+<%- include('../partials/head') %>
+<div class="wrap">
+  <p class="small"><a href="/staff/providers">← Providers</a></p>
+  <h1><%= p.org_name %></h1>
+  <div class="row"><span class="muted"><%= p.ref %></span><span class="badge"><%= PV.KINDS[p.kind] %></span>
+    <span class="badge <%= p.status === 'approved' ? 'green' : p.status === 'applied' ? 'amber' : 'red' %>"><%= p.status %></span></div>
+  <p class="small muted" style="margin:6px 0"><%= p.contact_name || '—' %> · <a href="mailto:<%= p.email %>"><%= p.email %></a><%= p.phone ? ' · ' + p.phone : '' %><%= p.website ? ' · ' + p.website : '' %> · <%= p.languages.map((l) => PV.LANGUAGES[l]).join(', ') %></p>
+  <% if (p.about) { %><p class="answer"><%= p.about %></p><% } %>
+  <p class="small"><b>Can offer services in:</b> <%= Object.keys(approved).length ? Object.keys(approved).join(', ') : 'no country yet' %></p>
+  <% if (canRun) { %>
+  <div class="row" style="margin:10px 0">
+    <% for (const [to, label] of [['approved', 'Approve'], ['suspended', 'Suspend'], ['rejected', 'Reject']]) { if (p.status === to) continue; %>
+      <form method="post" action="/staff/providers/<%= p.id %>/status"><input type="hidden" name="to" value="<%= to %>"><button class="btn small <%= to === 'approved' ? '' : 'ghost' %>" type="submit" data-confirm="<%= label %> this provider?"><%= label %></button></form>
+    <% } %>
+  </div>
+  <% } %>
+  <h2>Credentials</h2>
+  <% if (!credentials.length) { %><div class="card muted">None uploaded.</div><% } %>
+  <% for (const c of credentials) { %>
+    <div class="card small">
+      <div class="row between"><div><b><%= c.country %></b> · <%= PV.CRED_KINDS[c.kind] %> <span class="muted">· <%= c.reg_number || 'no number' %><%= c.regulator ? ' · ' + c.regulator : '' %></span></div>
+        <div class="row"><% if (c.expires_on) { %><span class="badge <%= c.expired ? 'red' : 'muted' %>"><%= c.expired ? 'Expired ' : 'Expires ' %><%= date(c.expires_on) %></span><% } %>
+          <span class="badge <%= c.status === 'approved' ? 'green' : c.status === 'rejected' ? 'red' : 'amber' %>"><%= c.status %></span></div></div>
+      <p style="margin:6px 0"><a href="/staff/providers/<%= p.id %>/credentials/<%= c.id %>/file" target="_blank"><%= c.filename %></a> <span class="muted">· check it against the register of the regulator or bar before approving</span></p>
+      <% if (canRun && c.status !== 'withdrawn') { %>
+        <form method="post" action="/staff/providers/<%= p.id %>/credentials/<%= c.id %>" class="row">
+          <input type="text" name="note" value="<%= c.note || '' %>" placeholder="Note (needed to return a document)" style="flex:1;min-width:200px">
+          <button class="btn small" name="to" value="approved" type="submit">Approve</button><button class="btn small ghost" name="to" value="rejected" type="submit">Return</button>
+        </form>
+      <% } %>
+    </div>
+  <% } %>
+  <h2>Fees offered</h2>
+  <% if (!offers.length) { %><div class="card muted">None.</div><% } %>
+  <% for (const o of offers) { %><div class="card small"><b><%= o.title %></b> · <%= o.country %> · <%= o.free ? 'at no charge' : full(o.fee) + ' ' + o.currency %> <%= o.active ? '' : '(stopped)' %></div><% } %>
+</div>
+<%- include('../partials/foot') %>
