@@ -1,0 +1,18 @@
+<%- include('../partials/head') %>
+<% const s = B.STATUS[b.status]; %>
+<div class="wrap">
+  <p class="small"><a href="/staff/briefs">← Briefs</a></p>
+  <div class="row between"><h1><%= b.person_name || b.person_email %> · <%= b.ref %></h1><span class="badge <%= s[1] %>"><%= s[0] %></span></div>
+  <p class="muted"><%= b.country %><%= b.company ? ' · ' + b.company : '' %> · <%= b.person_email %></p><p class="answer"><%= b.summary %></p>
+  <% if (error) { %><div class="notice err"><%= error %></div><% } %>
+  <h2>Services</h2><% for (const i of items) { %><div class="card small"><b><%= i.title %></b><%= i.note ? ' · ' + i.note : '' %></div><% } %>
+  <h2>Clearance</h2>
+  <% for (const st of steps) { %><div class="card small"><div class="row between"><div><b><%= st.step_no %>. <%= st.name %></b> <span class="muted">· <%= st.roles.join(' or ') %></span><%= st.decider ? ' · ' + st.decider : '' %><%= st.note ? ' · ' + st.note : '' %></div><span class="badge <%= st.status === 'approved' ? 'green' : st.status === 'rejected' ? 'red' : 'muted' %>"><%= st.status %></span></div></div><% } %>
+  <% if (next && ['in_clearance', 'cleared'].includes(b.status)) { %>
+  <form class="card" method="post" action="/staff/briefs/<%= b.ref %>/decide"><h3 style="margin-top:0">Step <%= next.step_no %>: <%= next.name %></h3>
+    <input type="text" name="note" placeholder="Note (needed to reject)" style="width:100%;margin-bottom:8px">
+    <button class="btn small" name="to" value="approved" type="submit">Approve</button> <button class="btn small ghost" name="to" value="rejected" type="submit">Reject</button></form>
+  <% } %>
+  <% if (quotes.length) { %><h2>Quotes</h2><% for (const q of quotes) { %><p class="small" style="margin:3px 0"><%= q.free ? 'No charge' : full(q.price) + ' ' + q.currency %> · <%= q.status %></p><% } } %>
+</div>
+<%- include('../partials/foot') %>

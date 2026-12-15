@@ -1,0 +1,5 @@
+<%- include('../partials/head') %>
+<div class="wrap"><h1>Europe questions</h1>
+  <% for (const c of list) { %><a class="card" style="display:block" href="/staff/europe/<%= c.ref %>"><div class="row between"><div><b><%= c.name %></b> <span class="muted small">· <%= c.ref %> · <%= ROUTES[c.route] %></span></div><span class="badge <%= c.status === 'new' ? 'amber' : 'green' %>"><%= c.status %></span></div></a><% } %>
+</div>
+<%- include('../partials/foot') %>
