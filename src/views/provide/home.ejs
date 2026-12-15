@@ -10,6 +10,7 @@
   <% if (notice === 'proposed') { %><div class="notice ok" style="margin-top:14px">Your service was sent to ScaleGate for approval.</div><% } %>
   <% if (error) { %><div class="notice err" style="margin-top:14px"><%= error %></div><% } %>
   <div class="notice" style="margin-top:14px"><%= PV.DISCLAIMER %></div>
+  <p><a href="/provide/questions">Answer anonymous client questions →</a></p>
 
   <h2>Your credentials</h2>
   <% if (!credentials.length) { %><div class="card muted">None uploaded yet.</div><% } %>

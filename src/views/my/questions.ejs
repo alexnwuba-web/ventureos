@@ -1,0 +1,16 @@
+<%- include('../partials/head') %>
+<div class="wrap">
+  <h1>Ask a partner provider</h1>
+  <p class="lead">Ask a licensed provider in the country, anonymously. They do not learn who you are, and you do not learn who they are. VentureOS checks every answer before you see it. Do not put your name or company in the question.</p>
+  <div class="notice"><%= PV.DISCLAIMER %></div>
+  <% if (error) { %><div class="notice err"><%= error %></div><% } %>
+  <form class="card" method="post" action="/my/questions">
+    <div class="grid g2"><div class="field"><label class="lbl">Country</label><select name="country"><% for (const c of PV.COUNTRIES) { %><option><%= c %></option><% } %></select></div>
+    <div class="field"><label class="lbl">Topic</label><select name="category"><% for (const k of QA_CATEGORIES) { %><option value="<%= k %>"><%= PV.CATEGORIES[k] %></option><% } %></select></div></div>
+    <div class="field"><textarea name="body" maxlength="4000" required placeholder="Your question"></textarea></div><button class="btn gold" type="submit">Ask</button></form>
+  <% for (const q of list) { %><div class="card"><div class="row between"><b><%= q.ref %> · <%= q.country %> · <%= PV.CATEGORIES[q.category] %></b><span class="badge"><%= q.status %></span></div><p><%= q.body %></p>
+    <% for (const a of q.answers) { %><div class="notice"><b><%= a.label %></b><p style="margin:6px 0 0;white-space:pre-wrap"><%= a.body %></p></div><% } %>
+    <% if (!q.answers.length) { %><p class="muted small">No answer yet.</p><% } %>
+    <% if (q.status === 'open') { %><form method="post" action="/my/questions/<%= q.ref %>/close"><button class="linkbtn small" type="submit">Close</button></form><% } %></div><% } %>
+</div>
+<%- include('../partials/foot') %>

@@ -1,0 +1,10 @@
+<%- include('../partials/head') %>
+<div class="wrap"><p class="small"><a href="/staff/europe">← Europe questions</a></p>
+  <h1><%= c.name %> · <%= c.ref %></h1><p class="muted"><%= ROUTES[c.route] %> · <%= c.email %><%= c.company ? ' · ' + c.company : '' %><%= c.home_country ? ' · ' + c.home_country : '' %></p>
+  <p class="answer"><%= c.question %></p><% if (c.idea) { %><p><b>Idea:</b> <%= c.idea %></p><% } %><% if (c.readiness) { %><p><b>Readiness:</b> <%= c.readiness %></p><% } %>
+  <% if (c.answer) { %><div class="notice ok"><b>Answered</b><p style="white-space:pre-wrap"><%= c.answer %></p></div><% } %>
+  <form class="card" method="post" action="/staff/europe/<%= c.ref %>/answer"><textarea name="answer" maxlength="6000" required></textarea>
+    <% if (c.route === 'startup_visa') { %><label class="checkline"><input type="checkbox" name="invite"><span>Invite to apply for the Startup Visa programme</span></label><% } %>
+    <button class="btn small" type="submit">Send answer</button></form>
+</div>
+<%- include('../partials/foot') %>

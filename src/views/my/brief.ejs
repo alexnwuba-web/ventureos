@@ -1,0 +1,23 @@
+<%- include('../partials/head') %>
+<% const s = B.STATUS[b.status]; %>
+<div class="wrap">
+  <p class="small"><a href="/my/briefs">← Briefs</a></p>
+  <div class="row between"><h1>Brief <%= b.ref %></h1><span class="badge <%= s[1] %>"><%= s[0] %></span></div>
+  <p class="muted"><%= b.country %><%= b.company ? ' · ' + b.company : '' %></p><p class="answer"><%= b.summary %></p>
+  <% if (error) { %><div class="notice err"><%= error %></div><% } %>
+  <h2>Services</h2>
+  <% if (!items.length) { %><div class="card muted">None chosen yet.</div><% } %>
+  <% for (const i of items) { %><div class="card small"><div class="row between"><div><b><%= i.title %></b> <span class="muted"><%= PV.CATEGORIES[i.category] %></span><%= i.note ? ' · ' + i.note : '' %></div>
+    <% if (b.status === 'draft') { %><form method="post" action="/my/briefs/<%= b.ref %>/items/<%= i.id %>/remove"><button class="linkbtn small" type="submit">Remove</button></form><% } %></div>
+    <% for (const q of quotes.filter((x) => x.brief_item_id === i.id)) { %><div class="row between" style="margin-top:8px"><span>Provider <%= quotes.filter((x) => x.brief_item_id === i.id).indexOf(q) + 1 %> · <b><%= q.free ? 'No charge' : full(q.price) + ' ' + q.currency %></b> <span class="muted small">(includes ScaleGate's fee)</span></span>
+      <% if (q.status === 'offered' && !quotes.some((x) => x.brief_item_id === i.id && x.status === 'accepted')) { %><form method="post" action="/my/briefs/<%= b.ref %>/quotes/<%= q.id %>/accept"><button class="btn small" type="submit">Choose</button></form><% } else { %><span class="badge <%= q.status === 'accepted' ? 'green' : 'muted' %>"><%= q.status %></span><% } %></div><% } %>
+  </div><% } %>
+  <% if (b.status === 'draft') { %>
+  <form class="card" method="post" action="/my/briefs/<%= b.ref %>/items"><h3 style="margin-top:0">Add a service</h3>
+    <div class="grid g2"><div class="field"><select name="service_id"><% for (const sv of services) { %><option value="<%= sv.id %>"><%= sv.title %> (<%= PV.CATEGORIES[sv.category] %>)</option><% } %></select></div><div class="field"><input type="text" name="note" placeholder="Note" maxlength="500"></div></div>
+    <button class="btn small" type="submit">Add</button></form>
+  <form method="post" action="/my/briefs/<%= b.ref %>/send"><button class="btn gold" type="submit">Send for clearance</button></form>
+  <% } %>
+  <% if (steps.length) { %><h2>Clearance</h2><% for (const st of steps) { %><p class="small" style="margin:3px 0"><b><%= st.step_no %>. <%= st.name %></b> · <span class="badge <%= st.status === 'approved' ? 'green' : st.status === 'rejected' ? 'red' : 'muted' %>"><%= st.status %></span><%= st.status === 'rejected' && st.note ? ' · ' + st.note : '' %></p><% } } %>
+</div>
+<%- include('../partials/foot') %>
