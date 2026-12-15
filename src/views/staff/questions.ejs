@@ -1,0 +1,7 @@
+<%- include('../partials/head') %>
+<div class="wrap"><h1>Anonymous questions</h1><p class="muted">Only staff see who asked and who answered.</p>
+  <% for (const q of qs) { %><div class="card"><div class="row between"><b><%= q.ref %> · <%= q.country %> · <%= PV.CATEGORIES[q.category] %></b><span class="muted small"><%= q.person_name || q.person_email %> · <%= q.status %></span></div><p><%= q.body %></p>
+    <% for (const a of q.answers) { %><div class="notice"><b><%= a.label %> = <%= a.org_name %></b> <span class="badge <%= a.review === 'approved' ? 'green' : a.review === 'rejected' ? 'red' : 'amber' %>"><%= a.review %></span><p style="white-space:pre-wrap"><%= a.body %></p>
+      <% if (canRun && a.review === 'pending') { %><form method="post" action="/staff/questions/answers/<%= a.id %>" class="row"><input type="text" name="note" placeholder="Note (needed to return)" style="flex:1"><button class="btn small" name="to" value="approved" type="submit">Approve</button><button class="btn small ghost" name="to" value="rejected" type="submit">Return</button></form><% } %></div><% } %></div><% } %>
+</div>
+<%- include('../partials/foot') %>

@@ -1,0 +1,75 @@
+<%- include('../partials/head') %>
+<div class="wrap">
+  <div class="row between">
+    <div><h1><%= p.org_name %></h1><div class="row"><span class="muted"><%= p.ref %></span><span class="badge"><%= PV.KINDS[p.kind] %></span>
+      <span class="badge <%= p.status === 'approved' ? 'green' : p.status === 'applied' ? 'amber' : 'red' %>"><%= p.status === 'applied' ? 'Waiting for review' : p.status %></span></div></div>
+  </div>
+  <% if (notice === 'applied') { %><div class="notice ok" style="margin-top:14px">Registered. Now upload your credentials for each country you serve.</div><% } %>
+  <% if (notice === 'credential') { %><div class="notice ok" style="margin-top:14px">Document uploaded. ScaleGate will review it.</div><% } %>
+  <% if (notice === 'offer') { %><div class="notice ok" style="margin-top:14px">Your fee is saved.</div><% } %>
+  <% if (notice === 'proposed') { %><div class="notice ok" style="margin-top:14px">Your service was sent to ScaleGate for approval.</div><% } %>
+  <% if (error) { %><div class="notice err" style="margin-top:14px"><%= error %></div><% } %>
+  <div class="notice" style="margin-top:14px"><%= PV.DISCLAIMER %></div>
+  <p><a href="/provide/questions">Answer anonymous client questions →</a></p>
+
+  <h2>Your credentials</h2>
+  <% if (!credentials.length) { %><div class="card muted">None uploaded yet.</div><% } %>
+  <% for (const c of credentials) { %>
+    <div class="card small">
+      <div class="row between"><div><b><%= c.country %></b> · <%= PV.CRED_KINDS[c.kind] %> <span class="muted">· <%= c.reg_number || 'no number' %><%= c.regulator ? ' · ' + c.regulator : '' %></span></div>
+        <div class="row"><% if (c.expires_on) { %><span class="badge <%= c.expired ? 'red' : 'muted' %>"><%= c.expired ? 'Expired ' : 'Expires ' %><%= date(c.expires_on) %></span><% } %>
+        <span class="badge <%= c.status === 'approved' ? 'green' : c.status === 'rejected' ? 'red' : 'amber' %>"><%= c.status %></span></div></div>
+      <p style="margin:6px 0 0"><a href="/provide/credentials/<%= c.id %>/file" target="_blank"><%= c.filename %></a><% if (c.note) { %> · <span class="muted">Note from ScaleGate: <%= c.note %></span><% } %></p>
+      <form method="post" action="/provide/credentials/<%= c.id %>/withdraw" style="margin-top:6px"><button class="linkbtn small" type="submit" data-confirm="Withdraw this document?">Withdraw</button></form>
+    </div>
+  <% } %>
+  <form class="card" method="post" action="/provide/credentials" enctype="multipart/form-data">
+    <h3 style="margin-top:0">Upload a credential</h3>
+    <div class="grid g2">
+      <div class="field"><label class="lbl">Country<span class="req">*</span></label><select name="country" required><option value="">Choose…</option><% for (const c of PV.COUNTRIES) { %><option><%= c %></option><% } %></select></div>
+      <div class="field"><label class="lbl">What is it?<span class="req">*</span></label><select name="kind" required><% for (const [k, v] of Object.entries(PV.CRED_KINDS)) { %><option value="<%= k %>"><%= v %></option><% } %></select></div>
+      <div class="field"><label class="lbl">Registration or licence number</label><input type="text" name="reg_number" maxlength="120"></div>
+      <div class="field"><label class="lbl">Regulator or bar</label><input type="text" name="regulator" maxlength="160"></div>
+      <div class="field"><label class="lbl">Expires on</label><input type="date" name="expires_on"></div>
+      <div class="field"><label class="lbl">File<span class="req">*</span></label><input type="file" name="file" required></div>
+    </div>
+    <button class="btn small" type="submit">Upload</button>
+    <p class="small muted" style="margin:8px 0 0">A licence, registration or insurance needs its expiry date. Your services are hidden automatically when a credential expires.</p>
+  </form>
+
+  <h2>Your fees</h2>
+  <% if (p.status !== 'approved') { %><div class="card muted">You can add fees once ScaleGate approves your registration and your credentials.</div>
+  <% } else if (!Object.keys(approved).length) { %><div class="card muted">No country is approved yet. Upload your credentials above.</div>
+  <% } else { %>
+    <p class="muted small">Services in the countries where your credentials are approved. Clients see one price, which includes ScaleGate's platform fee<%= Object.keys(fees).length ? '' : ' (not set yet)' %>.</p>
+    <% for (const s of services) { const o = offers[s.id]; %>
+      <form class="card small" method="post" action="/provide/offers">
+        <input type="hidden" name="service_id" value="<%= s.id %>">
+        <div class="row between"><div><b><%= s.title %></b> <span class="badge"><%= s.country %></span> <span class="muted"><%= PV.CATEGORIES[s.category] %></span></div>
+          <% if (o && o.active) { %><span class="badge green">Offered</span><% } %></div>
+        <% if (s.description) { %><p class="muted" style="margin:6px 0"><%= s.description %></p><% } %>
+        <div class="row">
+          <input type="text" name="fee" value="<%= o && !o.free ? o.fee : '' %>" placeholder="Your fee" style="width:140px">
+          <select name="currency" style="width:auto"><% for (const c of PV.CURRENCIES) { %><option <%= (o ? o.currency : 'NGN') === c ? 'selected' : '' %>><%= c %></option><% } %></select>
+          <label class="choice"><input type="checkbox" name="free" <%= o && o.free ? 'checked' : '' %>><span>At no charge to the client</span></label>
+          <button class="btn small" type="submit"><%= o && o.active ? 'Update' : 'Offer' %></button>
+        </div>
+      </form>
+      <% if (o && o.active) { %><form method="post" action="/provide/offers/<%= s.id %>/remove" style="margin:-6px 0 12px"><button class="linkbtn small" type="submit">Stop offering this</button></form><% } %>
+    <% } %>
+    <form class="card" method="post" action="/provide/services">
+      <h3 style="margin-top:0">Propose another service</h3>
+      <p class="small muted">ScaleGate reviews it and, if approved, adds it to the catalogue with its platform fee.</p>
+      <div class="grid g2">
+        <div class="field"><label class="lbl">Country</label><select name="country"><% for (const c of Object.keys(approved)) { %><option><%= c %></option><% } %></select></div>
+        <div class="field"><label class="lbl">Category</label><select name="category"><% for (const [k, v] of Object.entries(PV.CATEGORIES)) { if (PV.kindMayOffer(p.kind, k)) { %><option value="<%= k %>"><%= v %></option><% } } %></select></div>
+        <div class="field"><label class="lbl">Title</label><input type="text" name="title" maxlength="160"></div>
+        <div class="field"><label class="lbl">Your fee</label><div class="row"><input type="text" name="fee" style="width:140px"><select name="currency" style="width:auto"><% for (const c of PV.CURRENCIES) { %><option><%= c %></option><% } %></select></div></div>
+      </div>
+      <div class="field"><label class="lbl">What the client gets</label><textarea name="description" maxlength="2000"></textarea></div>
+      <button class="btn small" type="submit">Send for approval</button>
+    </form>
+    <% if (proposed.length) { %><h3>Your proposed services</h3><% for (const s of proposed) { %><div class="card small"><b><%= s.title %></b> · <%= s.country %> <span class="badge <%= s.review === 'approved' ? 'green' : s.review === 'rejected' ? 'red' : 'amber' %>"><%= s.review %></span></div><% } } %>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

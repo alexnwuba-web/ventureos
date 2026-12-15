@@ -1,0 +1,21 @@
+<%- include('../partials/head') %>
+<div class="wrap narrow">
+  <h1>Plan a visit</h1>
+  <p class="lead">Tell us when you arrive and what you need. The partner location confirms your stay and spaces, and VentureOS arranges your meetings, partner appointments and legal sessions in the same plan.</p>
+  <% if (error) { %><div class="notice err"><%= error %></div><% } %>
+  <form class="card" method="post" action="/my/visits">
+    <div class="grid g2">
+      <div class="field"><label class="lbl">Where?<span class="req">*</span></label><select name="location_id" required><% for (const l of locations) { %><option value="<%= l.id %>" <%= b.location_id === l.id ? 'selected' : '' %>><%= l.name %>, <%= l.city %></option><% } %></select></div>
+      <div class="field"><label class="lbl">Purpose of your visit</label><input type="text" name="purpose" maxlength="300" value="<%= b.purpose || '' %>"></div>
+      <div class="field"><label class="lbl">Arrive<span class="req">*</span></label><input type="date" name="arrive_on" required value="<%= b.arrive_on || '' %>"></div>
+      <div class="field"><label class="lbl">Depart<span class="req">*</span></label><input type="date" name="depart_on" required value="<%= b.depart_on || '' %>"></div>
+      <div class="field"><label class="lbl">Guests</label><input type="number" name="guests" min="1" max="50" value="<%= b.guests || 1 %>"></div>
+      <div class="field"><label class="lbl">Rooms</label><input type="number" name="rooms" min="0" max="30" value="<%= b.rooms || 1 %>"></div>
+    </div>
+    <div class="field"><label class="lbl">Meal plan</label><select name="meal_plan"><% for (const [k, t] of Object.entries(V.MEAL_PLANS)) { %><option value="<%= k %>" <%= b.meal_plan === k ? 'selected' : '' %>><%= t %></option><% } %></select></div>
+    <div class="field"><label class="lbl">Anything else we should know</label><textarea name="notes" maxlength="2000"><%= b.notes || '' %></textarea></div>
+    <button class="btn gold" type="submit">Start the plan</button>
+    <p class="small muted" style="margin:10px 0 0">You can add spaces and meetings next, then send the plan.</p>
+  </form>
+</div>
+<%- include('../partials/foot') %>

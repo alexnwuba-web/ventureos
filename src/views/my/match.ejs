@@ -1,0 +1,21 @@
+<%- include('../partials/head') %>
+<div class="wrap">
+  <h1>Matchmaking</h1>
+  <p class="lead">Describe your business. After ScaleGate has vetted it, we may introduce you to other businesses or invite you to a business meeting. Contact details are shared only when both sides accept.</p>
+  <% if (error) { %><div class="notice err"><%= error %></div><% } %>
+  <% const p = profile || {}; %>
+  <form class="card" method="post" action="/my/match">
+    <div class="grid g2"><div class="field"><label class="lbl">Business name</label><input type="text" name="org_name" value="<%= p.org_name || '' %>" required></div>
+    <div class="field"><label class="lbl">Country</label><select name="country"><% for (const c of PV.COUNTRIES.concat(['Europe', 'Other'])) { %><option <%= p.country === c ? 'selected' : '' %>><%= c %></option><% } %></select></div>
+    <div class="field"><label class="lbl">Sector</label><input type="text" name="sector" value="<%= p.sector || '' %>"></div></div>
+    <div class="field"><label class="lbl">What you offer</label><textarea name="offering"><%= p.offering || '' %></textarea></div>
+    <div class="field"><label class="lbl">What you are looking for</label><textarea name="seeking"><%= p.seeking || '' %></textarea></div>
+    <button class="btn gold" type="submit">Save</button> <% if (profile) { %><span class="badge <%= p.vetted ? 'green' : 'amber' %>"><%= p.vetted ? 'Vetted' : 'Waiting for vetting' %></span><% } %></form>
+  <% for (const i of intros) { %><div class="card"><div class="row between"><b><%= i.kind === 'invitation' ? 'Invitation' : 'Introduction' %>: <%= i.org_name %></b><span class="muted small"><%= i.o_country %><%= i.sector ? ' · ' + i.sector : '' %></span></div>
+    <% if (i.message) { %><p><%= i.message %></p><% } %><p class="small muted">Offers: <%= i.offering || '—' %> · Seeks: <%= i.seeking || '—' %></p>
+    <% if (i.both) { %><div class="notice ok">You both accepted. Contact: <%= i.o_name || '' %> <a href="mailto:<%= i.o_email %>"><%= i.o_email %></a></div>
+    <% } else if (i.mine === 'declined' || i.theirs === 'declined') { %><span class="badge muted">Declined</span>
+    <% } else if (i.mine === 'accepted') { %><span class="badge amber">You accepted; waiting for the other side</span>
+    <% } else { %><form method="post" action="/my/match/<%= i.id %>/reply" class="row"><button class="btn small" name="to" value="accepted" type="submit">Accept</button><button class="btn small ghost" name="to" value="declined" type="submit">Decline</button></form><% } %></div><% } %>
+</div>
+<%- include('../partials/foot') %>

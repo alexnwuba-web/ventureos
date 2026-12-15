@@ -1,0 +1,13 @@
+<%- include('../partials/head') %>
+<div class="wrap">
+  <p class="small"><a href="/provide">← Provider account</a></p>
+  <h1>Client questions</h1>
+  <p class="muted">Questions are anonymous. Do not try to identify the client or give your own contact details; VentureOS reviews your answer before the client sees it.</p>
+  <div class="notice"><%= PV.DISCLAIMER %></div>
+  <% if (error) { %><div class="notice err"><%= error %></div><% } %>
+  <% if (!qs.length) { %><div class="card muted">No open questions in your countries.</div><% } %>
+  <% for (const q of qs) { const m = mine[q.id]; %><form class="card" method="post" action="/provide/questions/<%= q.ref %>/answer"><b><%= q.ref %> · <%= q.country %> · <%= PV.CATEGORIES[q.category] %></b><p><%= q.body %></p>
+    <% if (m) { %><p class="small muted">Your answer: <%= m.review %><%= m.note ? ' · ' + m.note : '' %></p><% } %>
+    <textarea name="body" maxlength="6000"><%= m ? m.body : '' %></textarea><button class="btn small" type="submit"><%= m ? 'Update answer' : 'Answer' %></button></form><% } %>
+</div>
+<%- include('../partials/foot') %>

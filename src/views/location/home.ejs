@@ -1,0 +1,10 @@
+<%- include('../partials/head') %>
+<div class="wrap">
+  <h1><%= title %></h1>
+  <p class="muted">Visits coming to your location. Confirm the stays and spaces, and mark arrivals and departures.</p>
+  <% if (!list.length) { %><div class="card muted">No visits.</div><% } %>
+  <% for (const v of list) { const s = V.VISIT_STATUS[v.status]; %>
+    <a class="card" href="/location/visits/<%= v.ref %>" style="display:block"><div class="row between"><div><b><%= v.person_name || v.person_email %></b> <span class="muted small">· <%= v.ref %> · <%= date(v.arrive_on) %> to <%= date(v.depart_on) %> · <%= v.guests %> guest(s)</span></div><span class="badge <%= s[1] %>"><%= s[0] %></span></div></a>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

@@ -1,0 +1,30 @@
+<%- include('../partials/head') %>
+<% const vs = V.VISIT_STATUS[v.status]; %>
+<div class="wrap">
+  <p class="small"><a href="/staff/visits">← Visits</a></p>
+  <div class="row between"><h1><%= v.person_name || v.person_email %> · <%= v.location_name %></h1><span class="badge <%= vs[1] %>"><%= vs[0] %></span></div>
+  <p class="muted"><%= v.ref %> · <%= date(v.arrive_on) %> to <%= date(v.depart_on) %> · <%= v.guests %> guest(s) · <%= v.rooms %> room(s) · <%= V.MEAL_PLANS[v.meal_plan] %><%= v.purpose ? ' · ' + v.purpose : '' %></p>
+  <% if (error) { %><div class="notice err"><%= error %></div><% } %>
+  <%- include('../partials/visit-items', { items, V, when, actions: (i) => {
+    if (!canRun) return '';
+    const to = (V.NEXT[i.status] || []).filter((t) => V.mayMove(i, t, { isStaff: true }));
+    if (!to.length) return '';
+    return `<form method="post" action="/staff/visits/${v.ref}/items/${i.id}" class="row" style="margin-top:6px"><input type="text" name="note" placeholder="Note (needed to decline, dismiss or redirect)" style="flex:1;min-width:200px">` + to.map((t) => `<button class="btn small ${['confirmed', 'arrived', 'departed', 'delivered'].includes(t) ? '' : 'ghost'}" name="to" value="${t}" type="submit">${t[0].toUpperCase() + t.slice(1)}</button>`).join('') + '</form>';
+  } }) %>
+  <% if (canRun && !['completed', 'cancelled'].includes(v.status)) { %>
+  <form class="card" method="post" action="/staff/visits/<%= v.ref %>/items">
+    <h3 style="margin-top:0">Arrange a meeting, partner appointment or legal session</h3>
+    <div class="grid g2">
+      <div class="field"><label class="lbl">What</label><select name="kind"><% for (const k of V.ARRANGED_KINDS) { %><option value="<%= k %>"><%= V.KINDS[k] %></option><% } %></select></div>
+      <div class="field"><label class="lbl">Title<span class="req">*</span></label><input type="text" name="title" maxlength="200" required></div>
+      <div class="field"><label class="lbl">Starts (Lagos time)</label><input type="datetime-local" name="starts_at" required></div>
+      <div class="field"><label class="lbl">Ends</label><input type="datetime-local" name="ends_at"></div>
+    </div>
+    <div class="field"><label class="lbl">Details (who, where, partner)</label><textarea name="details" maxlength="1500"></textarea></div>
+    <button class="btn small" type="submit">Add to the plan</button>
+  </form>
+  <% } %>
+  <h2>Record</h2>
+  <% for (const g of log) { %><p class="small muted" style="margin:2px 0"><%= when(g.at) %> · <%= g.actor_name || g.actor_email || 'System' %> · <%= g.action %><%= g.item_title ? ' · ' + g.item_title : '' %><%= g.detail ? ' · ' + g.detail : '' %></p><% } %>
+</div>
+<%- include('../partials/foot') %>

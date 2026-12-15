@@ -1,0 +1,6 @@
+<%- include('../partials/head') %>
+<div class="wrap"><h1>Service briefs</h1>
+  <% if (!list.length) { %><div class="card muted">None yet.</div><% } %>
+  <% for (const b of list) { const s = B.STATUS[b.status]; %><a class="card" style="display:block" href="/staff/briefs/<%= b.ref %>"><div class="row between"><div><b><%= b.person_name || b.person_email %></b> <span class="muted small">· <%= b.ref %> · <%= b.country %></span></div><div class="row"><% if (b.waiting) { %><span class="badge amber">Waiting: <%= b.waiting %></span><% } %><span class="badge <%= s[1] %>"><%= s[0] %></span></div></div></a><% } %>
+</div>
+<%- include('../partials/foot') %>

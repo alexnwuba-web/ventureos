@@ -124,3 +124,18 @@ Thresholds used by the first read (`debt_assumed_rate` 27%, `dscr_minimum` 1.25,
 ## Languages (November 2026)
 
 VentureOS has the Oxi language picker in its top menu: English, Français, Español, 中文 (Mandarin), Italiano, Deutsch, Yorùbá, Igbo and Hausa. The picker and the page translation come from Oxi (`<script src="https://oxi-group.com/oxi-lang/lang.js">` in `src/views/partials/head.ejs`; `OXI_LANG_URL` changes the address, `off` removes it). The person's choice is kept in their profile (`people.lang`, migration `008_people_lang.sql`) through `GET/POST /oxi-lang/me` (`src/routes/lang.js`), so it follows them to every device. Test: `test/lang.test.js`.
+
+## Services, providers and the concierge (December 2026, phase 2)
+
+- **Service catalogue** (`/services`, staff `/staff/catalogue`): ScaleGate defines the services for Nigeria, Ghana, The Gambia, Benin and Cameroon. Providers add their fee; clients see one price including ScaleGate's platform fee (set per category by an admin).
+- **Providers** (`/provide`, staff `/staff/providers`): lawyers, investment advisers and others register and upload credentials per country. ScaleGate approves each credential. Legal advice needs a law firm or lawyer, and investment advice an investment adviser, each with an approved, in-date licence for that country; an expired credential hides the offer. Providers can propose extra services, which ScaleGate approves.
+- **ScaleGate does not give legal or investment advice**; the page says so and the providers give it where they are licensed.
+- **Concierge and visit plan** (`/my/visits`, staff `/staff/visits`, partner location `/location`): a visitor requests dates, guests, rooms and meal plan, spaces and meetings. The partner location (Lamora, Lagos first) confirms stays and spaces and marks arrival and departure; VentureOS arranges, approves, dismisses or redirects meetings, partner appointments and legal sessions. Every step is written to the visit log. Add location staff under Visits (admin only).
+
+## Briefs, anonymous Q&A, matchmaking, Europe and OxiEvents (December 2026, phase 3)
+
+- **Service briefs** (`/my/briefs`, staff `/staff/briefs`): the client picks services from the catalogue; six clearance steps (intake, screening, scope: admin/officer; committee review; final approval and release: admin). A rejection needs a reason and stops the brief. On release every valid provider offer becomes a quote with the platform fee included; the client chooses one and the provider is told, without the client's identity.
+- **Anonymous questions** (`/my/questions`, `/provide/questions`, staff `/staff/questions`): neither side sees the other. Only providers licensed in that country and allowed for that category see a question; staff approve each answer before the client sees it.
+- **Matchmaking** (`/my/match`, `/staff/match`): vetted businesses only; staff make introductions or invitations; contact details appear only when both accept.
+- **From Africa to Europe** (`/enter-europe`, `/staff/europe`): Dutch Startup Visa and market-entry questions; an answer can invite the person to the Startup Visa programme application.
+- **OxiEvents link**: set `VENTUREOS_OXIEVENTS_TOKEN` on the server. OxiEvents pushes events with `POST /api/oxievents/events` (Bearer token; JSON: id, title, starts_at, kind, venue, online_link, summary, capacity, status, public) and reads sign-ups with `GET /api/oxievents/events/:id/registrations`. Without the token the link answers 503.

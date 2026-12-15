@@ -1,0 +1,19 @@
+<%- include('../partials/head') %>
+<div class="wrap narrow">
+  <p class="eyebrow">ScaleGate Africa · Africa to Europe</p>
+  <h1>From Africa to Europe</h1>
+  <p class="lead">For African founders and businesses asking about the Dutch Startup Visa or about entering European markets. The ScaleGate team answers, and where it fits, invites you to apply through VentureOS.</p>
+  <% if (done) { %><div class="notice ok">Thank you. Your reference is <%= done %>. We have emailed you.</div><% } %>
+  <% if (error) { %><div class="notice err"><%= error %></div><% } %>
+  <form class="card" method="post" action="/enter-europe">
+    <input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+    <div class="grid g2"><div class="field"><label class="lbl">Name</label><input type="text" name="name" value="<%= b.name || '' %>" required></div><div class="field"><label class="lbl">Email</label><input type="email" name="email" value="<%= b.email || '' %>" required></div>
+    <div class="field"><label class="lbl">Company</label><input type="text" name="company" value="<%= b.company || '' %>"></div><div class="field"><label class="lbl">Home country</label><input type="text" name="home_country" value="<%= b.home_country || '' %>"></div></div>
+    <div class="field"><label class="lbl">What is it about?</label><select name="route"><% for (const [k, v] of Object.entries(ROUTES)) { %><option value="<%= k %>" <%= b.route === k ? 'selected' : '' %>><%= v %></option><% } %></select></div>
+    <div class="field"><label class="lbl">Your idea or business</label><textarea name="idea"><%= b.idea || '' %></textarea></div>
+    <div class="field"><label class="lbl">How ready are you?</label><textarea name="readiness"><%= b.readiness || '' %></textarea></div>
+    <div class="field"><label class="lbl">Your question</label><textarea name="question" required><%= b.question || '' %></textarea></div>
+    <label class="checkline"><input type="checkbox" name="consent"><span>I agree that ScaleGate may contact me about this question.</span></label>
+    <button class="btn gold" type="submit">Send</button></form>
+</div>
+<%- include('../partials/foot') %>

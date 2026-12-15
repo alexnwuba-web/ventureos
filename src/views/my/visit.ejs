@@ -1,0 +1,31 @@
+<%- include('../partials/head') %>
+<% const vs = V.VISIT_STATUS[v.status]; %>
+<div class="wrap">
+  <p class="small"><a href="/my/visits">← Your visits</a></p>
+  <div class="row between"><h1>Your visit to <%= v.location_name %></h1><span class="badge <%= vs[1] %>"><%= vs[0] %></span></div>
+  <p class="muted"><%= v.ref %> · <%= date(v.arrive_on) %> to <%= date(v.depart_on) %> · <%= v.guests %> guest<%= v.guests === 1 ? '' : 's' %> · <%= v.rooms %> room<%= v.rooms === 1 ? '' : 's' %> · <%= V.MEAL_PLANS[v.meal_plan] %></p>
+  <% if (error) { %><div class="notice err"><%= error %></div><% } %>
+  <% if (v.status === 'draft') { %><div class="notice">This plan has not been sent. Add spaces and meetings, then send it.</div>
+    <form method="post" action="/my/visits/<%= v.ref %>/send"><button class="btn gold" type="submit">Send the plan</button></form><% } %>
+  <h2>Your plan</h2>
+  <%- include('../partials/visit-items', { items, V, when, actions: (i) => (['requested', 'confirmed'].includes(i.status) && v.status !== 'cancelled' ? `<form method="post" action="/my/visits/${v.ref}/items/${i.id}/cancel" style="margin-top:6px"><button class="linkbtn small" type="submit">Cancel this</button></form>` : '') }) %>
+  <% if (!['completed', 'cancelled'].includes(v.status)) { %>
+  <form class="card" method="post" action="/my/visits/<%= v.ref %>/items">
+    <h3 style="margin-top:0">Add to your plan</h3>
+    <div class="grid g2">
+      <div class="field"><label class="lbl">What</label><select name="kind"><option value="space">A space</option><option value="meeting">A meeting</option></select></div>
+      <div class="field"><label class="lbl">Kind of space</label><select name="space"><% for (const [k, t] of Object.entries(V.SPACES)) { %><option value="<%= k %>"><%= t %></option><% } %></select></div>
+      <div class="field"><label class="lbl">Starts (Lagos time)</label><input type="datetime-local" name="starts_at" required></div>
+      <div class="field"><label class="lbl">Ends</label><input type="datetime-local" name="ends_at"></div>
+      <div class="field"><label class="lbl">Title (for a meeting, who and what)</label><input type="text" name="title" maxlength="200"></div>
+      <div class="field"><label class="lbl">Details</label><input type="text" name="details" maxlength="1500"></div>
+    </div>
+    <button class="btn small" type="submit">Add</button>
+    <p class="small muted" style="margin:8px 0 0">Meetings are approved by VentureOS first. Partner appointments and legal sessions are arranged for you by VentureOS and appear here.</p>
+  </form>
+  <form method="post" action="/my/visits/<%= v.ref %>/cancel"><button class="linkbtn small" type="submit" data-confirm="Cancel the whole visit?">Cancel the whole visit</button></form>
+  <% } %>
+  <h2>What has happened</h2>
+  <% for (const g of log) { %><p class="small muted" style="margin:2px 0"><%= when(g.at) %> · <%= g.action %><%= g.item_title ? ' · ' + g.item_title : '' %><%= g.detail ? ' · ' + g.detail : '' %></p><% } %>
+</div>
+<%- include('../partials/foot') %>

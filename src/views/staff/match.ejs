@@ -1,0 +1,13 @@
+<%- include('../partials/head') %>
+<div class="wrap"><h1>Matchmaking</h1>
+  <% if (error) { %><div class="notice err"><%= error %></div><% } %>
+  <h2>Businesses</h2>
+  <% for (const m of profiles) { %><div class="card small"><div class="row between"><div><b><%= m.org_name %></b> · <%= m.country %><%= m.sector ? ' · ' + m.sector : '' %> <span class="muted">· <%= m.email %></span><br>Offers: <%= m.offering || '—' %> · Seeks: <%= m.seeking || '—' %></div>
+    <% if (canRun) { %><form method="post" action="/staff/match/<%= m.id %>/vet"><button class="btn small <%= m.vetted ? 'ghost' : '' %>" name="vetted" value="<%= m.vetted ? 'no' : 'yes' %>" type="submit"><%= m.vetted ? 'Remove vetting' : 'Vet' %></button></form><% } %></div></div><% } %>
+  <% if (canRun) { %><form class="card" method="post" action="/staff/match/introductions"><h3 style="margin-top:0">Introduce or invite</h3>
+    <div class="grid g2"><select name="a_id"><% for (const m of profiles.filter((x) => x.vetted)) { %><option value="<%= m.id %>"><%= m.org_name %></option><% } %></select><select name="b_id"><% for (const m of profiles.filter((x) => x.vetted)) { %><option value="<%= m.id %>"><%= m.org_name %></option><% } %></select>
+    <select name="kind"><option value="introduction">Introduction</option><option value="invitation">Invitation to a meeting</option></select></div>
+    <textarea name="message" maxlength="1500" placeholder="Why we think this fits"></textarea><button class="btn small" type="submit">Send</button></form><% } %>
+  <h2>Introductions</h2><% for (const i of intros) { %><p class="small" style="margin:3px 0"><%= i.a_name %> ↔ <%= i.b_name %> · <%= i.kind %> · <%= i.a_reply || 'waiting' %> / <%= i.b_reply || 'waiting' %></p><% } %>
+</div>
+<%- include('../partials/foot') %>

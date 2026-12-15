@@ -1,0 +1,10 @@
+<%- include('../partials/head') %>
+<div class="wrap">
+  <div class="row between"><h1>Your visits</h1><a class="btn gold" href="/my/visits/new">Plan a visit</a></div>
+  <p class="muted">One plan for your stay and everything arranged around it: spaces, meetings, partner appointments and legal sessions.</p>
+  <% if (!list.length) { %><div class="card muted">No visits yet.</div><% } %>
+  <% for (const v of list) { const s = V.VISIT_STATUS[v.status]; %>
+    <a class="card" href="/my/visits/<%= v.ref %>" style="display:block"><div class="row between"><div><b><%= v.location_name %></b> <span class="muted small">· <%= v.ref %> · <%= date(v.arrive_on) %> to <%= date(v.depart_on) %></span></div><span class="badge <%= s[1] %>"><%= s[0] %></span></div></a>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>
