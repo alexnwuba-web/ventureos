@@ -19,10 +19,11 @@
       <div class="field"><label class="lbl">Package, route or tier</label><select name="offer_code"><% for (const o of offers) { %><option value="<%= o.code %>" <%= q.offer_code === o.code ? 'selected' : '' %>><%= o.name %></option><% } %></select></div>
       <div class="field"><label class="lbl">Start date</label><input type="date" name="started_on"></div>
       <div class="field"><label class="lbl">Term in months (Grant Lead of 6+ includes one Grant Project)</label><input type="number" name="term_months" min="1" max="36"></div>
-      <div class="field"><label class="lbl">Monthly fee (EUR), blank for the list price</label><input type="number" name="monthly_fee" min="0" step="1"></div>
+      <div class="field"><label class="lbl">Monthly fee (in the package's currency), blank for the list price</label><input type="number" name="monthly_fee" min="0" step="1"></div>
     </div>
-    <label class="checkline"><input type="checkbox" name="with_sprint"><span>Include the Market Entry Sprint (EUR 750, month 1). Market entry packages only.</span></label>
-    <label class="checkline"><input type="checkbox" name="with_visa"><span>Combine with the Startup Visa route. Market entry packages only.</span></label>
+    <label class="checkline"><input type="checkbox" name="with_sprint"><span>Include the market's Sprint (month 1: the Europe, Nigeria or Nigeria Growth Sprint, to match the package). Market entry packages only.</span></label>
+    <label class="checkline"><input type="checkbox" name="with_visa"><span>Combine with the Startup Visa route. Europe market entry packages only.</span></label>
+    <label class="checkline"><input type="checkbox" name="with_route"><span>Combine with the Nigeria Set-up route. Nigeria market entry packages (foreign businesses) only.</span></label>
     <div class="field"><label class="lbl">Terms agreed beyond the price list</label><textarea name="terms_note" maxlength="2000"></textarea></div>
     <button class="btn gold small" type="submit">Create the engagement</button>
   </form>

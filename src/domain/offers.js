@@ -14,7 +14,13 @@ const { db } = require('../db');
 
 const err = (status, message) => Object.assign(new Error(message), { status });
 
-const TRACKS = { europe: 'Africa to Europe: market entry', visa: 'Dutch Startup Visa route', grant: 'Grant Advisory', not_sure: 'Not sure yet' };
+const TRACKS = { europe: 'Africa to Europe: market entry', visa: 'Dutch Startup Visa route', grant: 'Grant Advisory', nigeria_in: 'Into Nigeria: market entry', nigeria_home: 'Nigeria: growing at home', africa: 'Setting up in Africa', not_sure: 'Not sure yet' };
+/** The tracks that have a sprint, three packages and (in Nigeria) buyer meetings, the guarantee and shared success. */
+const MARKET = ['europe', 'nigeria_in', 'nigeria_home'];
+const isMarket = (track) => MARKET.includes(track);
+const SPRINT_FOR = { europe: 'eu_sprint', nigeria_in: 'ng_in_sprint', nigeria_home: 'ng_home_sprint' };
+/** The one route that can be added to a market entry package for a track. Europe: the Startup Visa. Nigeria: the Set-up route. */
+const ROUTE_FOR = { nigeria_in: 'ng_setup' };
 const STAGES = ['Idea or prototype', 'First customers', 'Selling steadily', 'Established and growing'];
 const QUALIFIED_MINUTES = 30;
 const PROJECT_SETUP_DEFAULT = 5000;
@@ -55,12 +61,18 @@ const OWNERSHIP = {
 };
 
 const SPRINT_ITEMS = ['EU buyer list (buyer profile and 100 named buyers)', 'EU rules checklist (certificates, labels, data and import rules)', 'Euro price list (checked against competitors)', 'Sales deck (ready to send to European buyers)'];
+const NG_SPRINT_ITEMS = ['Nigerian buyer list (buyer profile and 100 named buyers, distributors and retailers)', 'Nigeria rules checklist (registrations, product approvals, import, customs, tax and data rules)', 'Naira price list (checked against local competitors, with foreign exchange exposure)', 'Sales deck (ready to send to Nigerian buyers)'];
+const NG_HOME_SPRINT_ITEMS = ['Buyer and channel list (buyer profile and 100 named buyers, distributors and retailers)', 'Compliance checklist (registrations, certificates and approvals: what you have and what is missing)', 'Price list and margins (checked against competitors, with unit economics)', 'Sales and investor deck (ready to send)'];
+const SPRINT_ITEMS_FOR = { eu_sprint: SPRINT_ITEMS, ng_in_sprint: NG_SPRINT_ITEMS, ng_home_sprint: NG_HOME_SPRINT_ITEMS };
+const NG_SETUP_ITEMS = ['Company registered with the Corporate Affairs Commission, and tax registrations (partner lawyer or accountant)', 'Product registration with the regulators the product needs, such as NAFDAC and SON', 'Investment registration, business permit and expatriate quota for the founder and team', 'Corporate bank account, capital importation and foreign exchange requirements in place', 'Any sector licence applied for and tracked', 'Cleared to trade: ScaleGate coordinator confirms every step and every partner is complete'];
 const VISA_ITEMS = ['Selection: impact framework scored and evidence checked', 'Startup Visa file and business plan prepared', 'RVO advice on innovation and IND application', 'Dutch company opened (free help; notary and accountant fees paid by the founder)', 'Monthly mentoring sessions scheduled', 'Introduced to the Dutch and European ecosystem and the founder peer group'];
 
 // ── the price list ──
 const list = (track) => db.many(`SELECT * FROM offers WHERE active ${track ? 'AND track = $1' : ''} ORDER BY sort`, track ? [track] : []);
 const byCode = (code) => db.one('SELECT * FROM offers WHERE code = $1', [code]);
 const price = (o, full) => (o.price === null || o.price === undefined ? (o.setup_fee > 0 ? `${full(o.setup_fee)} setup` : 'On request') : `${o.price_from ? 'from ' : ''}${full(o.price)}`);
+/** A price in its own currency: euro for Europe and for foreign businesses in Nigeria, naira for Nigerian companies at home. */
+const money = (n, currency, full) => (currency === 'NGN' ? '\u20a6' : currency === 'EUR' ? '\u20ac' : `${currency} `) + full(n);
 const unit = (o) => (o.price === null || o.price === undefined ? '' : o.price_unit === 'once' ? 'once' : 'a month');
 
 // ── engagements ──
@@ -72,24 +84,27 @@ const num = (v) => (v === '' || v === null || v === undefined || !Number.isFinit
 const day = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? v : null);
 
 /** Scopes an engagement from the price list. Terms are copied, so later price changes do not touch it. */
-async function create({ person, offerCode, withVisa = false, withSprint = false, request = null, application = null, company = null, startedOn = null, termMonths = null, monthlyFee = null, termsNote = null, actor = null }) {
+async function create({ person, offerCode, withVisa = false, withRoute = false, withSprint = false, request = null, application = null, company = null, startedOn = null, termMonths = null, monthlyFee = null, termsNote = null, actor = null }) {
   const o = await byCode(offerCode);
   if (!o || o.kind === 'sprint') throw err(400, 'Choose a package, the Startup Visa route or a Grant Advisory tier.');
   if (withVisa && o.track !== 'europe') throw err(400, 'The Startup Visa route can be combined only with a market entry package.');
-  if (withSprint && o.track !== 'europe') throw err(400, 'The sprint belongs to the market entry packages.');
-  const sprint = withSprint ? await byCode('eu_sprint') : null;
+  if (withRoute && !(ROUTE_FOR[o.track] && o.kind === 'package')) throw err(400, 'The Nigeria Set-up route can be combined only with a Nigeria market entry package for a foreign business.');
+  if (withSprint && !(isMarket(o.track) && o.kind === 'package')) throw err(400, 'The sprint belongs to the market entry packages.');
+  const sprint = withSprint ? await byCode(SPRINT_FOR[o.track]) : null;
   const visa = withVisa ? await byCode('startup_visa') : null;
-  const fee = monthlyFee !== null ? monthlyFee : (o.price === null ? null : Number(o.price) + (visa ? Number(visa.price) : 0));
+  const route = withRoute ? await byCode(ROUTE_FOR[o.track]) : null;
+  const fee = monthlyFee !== null ? monthlyFee : (o.price === null ? null : Number(o.price) + (visa ? Number(visa.price) : 0) + (route ? Number(route.price) : 0));
   const status = sprint ? 'sprint' : 'scoped';
   const ref = await nextRef('engagement_seq', 'EN');
-  const e = await db.one(`INSERT INTO engagements (ref, person_id, application_id, request_id, company, offer_code, with_visa, status, started_on, term_months, monthly_fee, setup_fee, sprint_fee, currency,
+  const e = await db.one(`INSERT INTO engagements (ref, person_id, application_id, request_id, company, offer_code, with_visa, with_route, status, started_on, term_months, monthly_fee, setup_fee, sprint_fee, currency,
       success_pct, success_cap, meetings_min, meetings_max, terms_note, created_by)
-    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20) RETURNING *`,
-  [ref, person.id, application, request ? request.id : null, company, o.code, !!withVisa, status, day(startedOn), num(termMonths) || o.term_months, fee, 0, sprint ? sprint.price : 0, o.currency,
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21) RETURNING *`,
+  [ref, person.id, application, request ? request.id : null, company, o.code, !!withVisa, route ? route.code : null, status, day(startedOn), num(termMonths) || o.term_months, fee, 0, sprint ? sprint.price : 0, o.currency,
     o.success_pct, o.success_cap, o.meetings_min, o.meetings_max, termsNote, actor ? actor.id : null]);
   let n = 0;
-  if (sprint) for (const label of SPRINT_ITEMS) await db.query(`INSERT INTO engagement_items (engagement_id, group_key, label, sort) VALUES ($1,'sprint',$2,$3)`, [e.id, label, n++]);
+  if (sprint) for (const label of SPRINT_ITEMS_FOR[sprint.code] || SPRINT_ITEMS) await db.query(`INSERT INTO engagement_items (engagement_id, group_key, label, sort) VALUES ($1,'sprint',$2,$3)`, [e.id, label, n++]);
   if (withVisa || o.code === 'startup_visa') for (const label of VISA_ITEMS) await db.query(`INSERT INTO engagement_items (engagement_id, group_key, label, sort) VALUES ($1,'visa',$2,$3)`, [e.id, label, n++]);
+  if (withRoute || o.code === 'ng_setup') for (const label of NG_SETUP_ITEMS) await db.query(`INSERT INTO engagement_items (engagement_id, group_key, label, sort) VALUES ($1,'route',$2,$3)`, [e.id, label, n++]);
   return e;
 }
 
@@ -149,7 +164,7 @@ async function addGrantFile(e, b) {
   const name = String(b.name || '').trim().slice(0, 200);
   if (!name) throw err(400, 'Name the call or project.');
   let pct = null, cap = null, setup = 0;
-  if (e.track === 'europe') { pct = e.success_pct; cap = null; } // package: 10% of grants won with the founder, no cap stated
+  if (isMarket(e.track)) { pct = e.success_pct; cap = null; } // package: 10% of grants won with the founder, no cap stated
   else if (kind === 'project') { const p = await byCode('grant_project'); pct = p.success_pct; cap = p.success_cap; setup = await projectSetupFor(e); }
   else if (e.offer_code !== 'grant_scout') { pct = e.success_pct; cap = e.success_cap; }
   return db.one(`INSERT INTO grant_files (engagement_id, name, funder, call_ref, closes_on, kind, amount_requested, fee_pct, fee_cap, setup_fee, note, decision)
@@ -178,11 +193,11 @@ async function detail(e) {
   const deals = await db.many('SELECT * FROM engagement_deals WHERE engagement_id = $1 ORDER BY created_at DESC', [e.id]);
   const files = await db.many('SELECT * FROM grant_files WHERE engagement_id = $1 ORDER BY created_at DESC', [e.id]);
   for (const f of files) f.success = successFee(f);
-  const stats = e.track === 'europe' ? meetingStats(e, meetings.slice().reverse()) : null;
-  const fees = { grants: files.reduce((s, f) => s + f.success.fee, 0), deals: deals.reduce((s, d) => s + dealFee(e, d), 0) };
   const o = await byCode(e.offer_code);
+  const stats = isMarket(e.track) && o.kind === 'package' ? meetingStats(e, meetings.slice().reverse()) : null;
+  const fees = { grants: files.reduce((s, f) => s + f.success.fee, 0), deals: deals.reduce((s, d) => s + dealFee(e, d), 0) };
   return { items, meetings, deals, files, stats, fees, live: liveApplications(files), liveMax: o.grants_max, offer: o };
 }
 
-module.exports = { err, TRACKS, STAGES, STATUS, REQUEST_STATUS, GRANT_STEPS, STEP_LABEL, FILE_STATUS, OWNERSHIP, QUALIFIED_MINUTES, SPRINT_ITEMS, VISA_ITEMS,
+module.exports = { err, TRACKS, MARKET, isMarket, SPRINT_FOR, ROUTE_FOR, money, STAGES, STATUS, REQUEST_STATUS, GRANT_STEPS, STEP_LABEL, FILE_STATUS, OWNERSHIP, QUALIFIED_MINUTES, SPRINT_ITEMS, NG_SETUP_ITEMS, VISA_ITEMS,
   list, byCode, price, unit, nextRef, create, byRef, qualified, whyNot, meetingStats, projectSetupFor, addGrantFile, successFee, liveApplications, dealFee, detail, num, day };
