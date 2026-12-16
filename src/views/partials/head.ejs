@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><%= title %> · VentureOS</title>
-  <meta name="description" content="VentureOS by ScaleGate Africa — the way into ScaleGate. Make. Grow. Create. Apply for ScaleGate's programmes, the VentureOS Center residency, equity, debt or grant funding.">
+  <title><%= title %> · VentureOS · ScaleGate</title>
+  <meta name="description" content="VentureOS is the front gate of ScaleGate. Build. Enter. Scale. Make. Grow. Create. Apply for ScaleGate's programmes, the VentureOS Center residency, equity, debt or grant funding.">
   <meta name="theme-color" content="#15120f">
   <script>document.documentElement.className += ' js';</script>
   <link rel="preload" href="/static/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -17,12 +17,13 @@
 </head>
 <body id="top">
 <% const sgA = config.scalegate.africa, sgE = config.scalegate.europe; %>
-<div class="sgbar">
+<div class="sgmast">
   <div class="wrap">
-    <span class="sgbar__lead">VentureOS is the front door of <b>ScaleGate</b></span>
-    <span class="sgbar__links">
-      <a href="<%= sgA.url %>" target="_blank" rel="noopener"><span class="sgbar__k">In Africa</span> <%= sgA.host %> <span aria-hidden="true">↗</span></a>
-      <a href="<%= sgE.url %>" target="_blank" rel="noopener"><span class="sgbar__k">In Europe</span> <%= sgE.host %> <span aria-hidden="true">↗</span></a>
+    <a class="sgmast__logo" href="<%= sgE.url %>" target="_blank" rel="noopener" aria-label="ScaleGate"><img src="/static/img/scalegate-logo.png" alt="ScaleGate" width="150" height="31"></a>
+    <span class="sgmast__tag"><b>Build. Enter. Scale.</b><span class="sgmast__lead">VentureOS is the front gate to ScaleGate</span></span>
+    <span class="sgmast__links">
+      <a href="<%= sgA.url %>" target="_blank" rel="noopener"><span class="sgmast__k">In Africa</span> <%= sgA.host %> <span aria-hidden="true">↗</span></a>
+      <a href="<%= sgE.url %>" target="_blank" rel="noopener"><span class="sgmast__k">In Europe</span> <%= sgE.host %> <span aria-hidden="true">↗</span></a>
     </span>
   </div>
 </div>
@@ -36,7 +37,7 @@
 <% } %>
 <header class="top">
   <div class="wrap">
-    <div class="brand"><a class="brand__home" href="/" aria-label="VentureOS home"><img class="mark" src="/static/img/ventureos-mark-ink.svg" alt=""><b>Venture<i>OS</i></b></a><a class="brand__by" href="<%= sgA.url %>" target="_blank" rel="noopener">by ScaleGate Africa</a></div>
+    <div class="brand"><a class="brand__home" href="/" aria-label="VentureOS home"><img class="mark" src="/static/img/ventureos-mark-ink.svg" alt=""><b>Venture<i>OS</i></b></a><a class="brand__by" href="<%= sgE.url %>" target="_blank" rel="noopener" aria-label="the front gate of ScaleGate"><img src="/static/img/scalegate-mark.png" alt="" width="20" height="16"> the front gate of <b>ScaleGate</b></a></div>
     <nav>
       <span data-oxi-lang></span>
       <% if (person) { %>
