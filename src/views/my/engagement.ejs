@@ -1,8 +1,8 @@
 <%- include('../partials/head') %>
-<% const eur = (n) => '€' + full(n); const s = O.STATUS[e.status]; %>
+<% const eur = (n) => O.money(n, e.currency, full); const s = O.STATUS[e.status]; %>
 <div class="wrap">
   <p class="small"><a href="/my/engagements">← Your ScaleGate work</a></p>
-  <div class="row between"><h1 style="margin:0"><%= e.offer_name %><%= e.with_visa ? ' + Startup Visa route' : '' %></h1><span class="badge <%= s[1] %>"><%= s[0] %></span></div>
+  <div class="row between"><h1 style="margin:0"><%= e.offer_name %><%= e.with_visa ? ' + Startup Visa route' : '' %><%= e.with_route ? ' + Nigeria Set-up route' : '' %></h1><span class="badge <%= s[1] %>"><%= s[0] %></span></div>
   <p class="muted"><%= e.ref %><%= e.company ? ' · ' + e.company : '' %><%= e.started_on ? ' · started ' + date(e.started_on) : '' %><%= e.term_months ? ' · ' + e.term_months + ' months' : '' %></p>
 
   <div class="card small">
@@ -15,7 +15,7 @@
     <% if (e.terms_note) { %><p class="muted" style="margin:6px 0 0;white-space:pre-wrap"><%= e.terms_note %></p><% } %>
   </div>
 
-  <% const groups = [['sprint', 'Market Entry Sprint: your documents'], ['visa', 'Startup Visa route']]; %>
+  <% const groups = [['sprint', 'Market Entry Sprint: your documents'], ['visa', 'Startup Visa route'], ['route', 'Nigeria Set-up route']]; %>
   <% for (const [k, label] of groups) { const its = d.items.filter((i) => i.group_key === k); if (!its.length) continue; %>
     <div class="card"><h3 style="margin-top:0"><%= label %></h3>
       <% for (const i of its) { %><div class="row" style="margin:6px 0"><span class="badge <%= i.done_at ? 'green' : 'muted' %>"><%= i.done_at ? 'Done ' + date(i.done_at) : 'To do' %></span> <span><%= i.label %></span></div><% } %>

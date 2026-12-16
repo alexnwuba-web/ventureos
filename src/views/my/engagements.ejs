@@ -4,7 +4,7 @@
   <p class="muted">The work we have agreed with you: documents, buyer meetings and grant files, with where each one stands.</p>
   <% if (!list.length) { %><div class="card"><p class="muted" style="margin:0">Nothing is agreed yet. See <a href="/offers">what ScaleGate offers</a> or <a href="/offers/book">book a call</a>.</p></div><% } %>
   <% for (const e of list) { const s = O.STATUS[e.status]; %>
-    <a class="card" style="display:block" href="/my/engagements/<%= e.ref %>"><div class="row between"><div><b><%= e.offer_name %></b><%= e.with_visa ? ' + Startup Visa route' : '' %> <span class="muted small">· <%= e.ref %><%= e.company ? ' · ' + e.company : '' %></span></div><span class="badge <%= s[1] %>"><%= s[0] %></span></div></a>
+    <a class="card" style="display:block" href="/my/engagements/<%= e.ref %>"><div class="row between"><div><b><%= e.offer_name %></b><%= e.with_visa ? ' + Startup Visa route' : '' %><%= e.with_route ? ' + Nigeria Set-up route' : '' %> <span class="muted small">· <%= e.ref %><%= e.company ? ' · ' + e.company : '' %></span></div><span class="badge <%= s[1] %>"><%= s[0] %></span></div></a>
   <% } %>
 </div>
 <%- include('../partials/foot') %>

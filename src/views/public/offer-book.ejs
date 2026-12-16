@@ -10,10 +10,19 @@
     <input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
 
     <h3 style="margin-top:0">Going into Europe</h3>
-    <% for (const [label, kinds] of [['Market entry', ['sprint', 'package']], ['Startup Visa route', ['route']], ['Grant Advisory', ['scout', 'cowrite', 'lead', 'project']]]) { const list = offers.filter((o) => kinds.includes(o.kind)); %>
+    <% for (const [label, kinds] of [['Market entry', ['sprint', 'package']], ['Startup Visa route', ['route']], ['Grant Advisory', ['scout', 'cowrite', 'lead', 'project']]]) { const list = offers.filter((o) => kinds.includes(o.kind) && ['europe', 'visa', 'grant'].includes(o.track)); %>
       <p class="lbl" style="margin:10px 0 4px"><%= label %></p>
       <% for (const o of list) { %><label class="checkline"><input type="checkbox" name="offer" value="<%= o.code %>" <%= pickedO.includes(o.code) ? 'checked' : '' %>><span><b><%= o.name %></b> <span class="muted small"><%= o.tagline %></span></span></label><% } %>
     <% } %>
+
+    <h3>Into Nigeria <span class="muted small">for foreign businesses</span></h3>
+    <% for (const [label, kinds] of [['Market entry', ['sprint', 'package']], ['Set-up route', ['route']]]) { const list = offers.filter((o) => kinds.includes(o.kind) && o.track === 'nigeria_in'); %>
+      <p class="lbl" style="margin:10px 0 4px"><%= label %></p>
+      <% for (const o of list) { %><label class="checkline"><input type="checkbox" name="offer" value="<%= o.code %>" <%= pickedO.includes(o.code) ? 'checked' : '' %>><span><b><%= o.name %></b> <span class="muted small"><%= o.tagline %></span></span></label><% } %>
+    <% } %>
+
+    <h3>Growing in Nigeria <span class="muted small">for Nigerian companies</span></h3>
+    <% for (const o of offers.filter((x) => x.track === 'nigeria_home')) { %><label class="checkline"><input type="checkbox" name="offer" value="<%= o.code %>" <%= pickedO.includes(o.code) ? 'checked' : '' %>><span><b><%= o.name %></b> <span class="muted small"><%= o.tagline %></span></span></label><% } %>
 
     <h3>Setting up in Africa</h3>
     <p class="muted small">Services are defined for each country and delivered by vetted partners.</p>

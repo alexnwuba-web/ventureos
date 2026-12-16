@@ -22,7 +22,9 @@ const bool = (v) => v === 'on' || v === 'yes' || v === 'true';
 r.get('/offers', async (req, res) => {
   const all = await O.list();
   const by = (track) => all.filter((o) => o.track === track);
-  res.render('public/offers', { title: 'ScaleGate offers', sprint: all.find((o) => o.kind === 'sprint'), packages: all.filter((o) => o.kind === 'package'), visa: by('visa')[0], grants: all.filter((o) => ['scout', 'cowrite', 'lead'].includes(o.kind)), project: all.find((o) => o.kind === 'project'), O });
+  const market = (track) => ({ sprint: all.find((o) => o.track === track && o.kind === 'sprint'), packages: all.filter((o) => o.track === track && o.kind === 'package') });
+  res.render('public/offers', { title: 'ScaleGate offers', ...market('europe'), visa: by('visa')[0], grants: all.filter((o) => ['scout', 'cowrite', 'lead'].includes(o.kind)), project: all.find((o) => o.kind === 'project'),
+    nigeriaIn: { ...market('nigeria_in'), route: all.find((o) => o.code === 'ng_setup') }, nigeriaHome: market('nigeria_home'), O });
 });
 
 const PV = require('../domain/providers');
@@ -62,7 +64,9 @@ r.get('/offers/proposal/:token', async (req, res) => {
   const picked = new Set((await db.many('SELECT service_id FROM offer_request_items WHERE request_id = $1 AND service_id IS NOT NULL', [q.id])).map((x) => x.service_id));
   const services = (await PV.catalogue()).filter((s) => picked.has(s.id));
   res.set('X-Robots-Tag', 'noindex');
-  res.render('public/offer-proposal', { title: 'Your charges', q, offers, services, sprint: await O.byCode('eu_sprint'), PV, O });
+  const sprints = {};
+  for (const [track, code] of Object.entries(O.SPRINT_FOR)) sprints[track] = await O.byCode(code);
+  res.render('public/offer-proposal', { title: 'Your charges', q, offers, services, sprints, PV, O });
 });
 
 // ═══ The founder's page ═══
@@ -102,7 +106,7 @@ r.post('/staff/requests/:ref/scope', requireStaff(...STAFF), async (req, res) =>
   const b = req.body || {};
   try {
     const person = await auth.personFor(q.email, q.name);
-    const e = await O.create({ person, offerCode: b.offer_code, withVisa: bool(b.with_visa), withSprint: bool(b.with_sprint), request: q, company: q.company, startedOn: b.started_on, termMonths: b.term_months, monthlyFee: O.num(b.monthly_fee), termsNote: t(b.terms_note, 2000) || null, actor: req.person });
+    const e = await O.create({ person, offerCode: b.offer_code, withVisa: bool(b.with_visa), withRoute: bool(b.with_route), withSprint: bool(b.with_sprint), request: q, company: q.company, startedOn: b.started_on, termMonths: b.term_months, monthlyFee: O.num(b.monthly_fee), termsNote: t(b.terms_note, 2000) || null, actor: req.person });
     await db.query(`UPDATE offer_requests SET status = 'scoped', person_id = $2, updated_at = now() WHERE id = $1`, [q.id, person.id]);
     await audit(req.person.id, null, 'engagement.scoped', { ref: e.ref, request: q.ref });
     res.redirect(`/staff/engagements/${e.ref}`);
@@ -121,7 +125,7 @@ const home = (e) => `/staff/engagements/${e.ref}`;
 r.get('/staff/engagements/:ref', requireStaff(...ALL_STAFF), async (req, res) => {
   const e = await load(req);
   const d = await O.detail(e);
-  res.render('staff/engagement', { title: e.ref, e, d, O, canRun: STAFF.includes(req.staff), error: req.query.e || null, projectSetup: e.track === 'grant' || e.track === 'europe' ? await O.projectSetupFor(e) : 0 });
+  res.render('staff/engagement', { title: e.ref, e, d, O, canRun: STAFF.includes(req.staff), error: req.query.e || null, projectSetup: e.track === 'grant' || O.isMarket(e.track) ? await O.projectSetupFor(e) : 0 });
 });
 r.post('/staff/engagements/:ref/terms', requireStaff(...STAFF), async (req, res) => {
   const e = await load(req); const b = req.body || {};
@@ -141,7 +145,7 @@ r.post('/staff/engagements/:ref/items/:id', requireStaff(...STAFF), async (req, 
 r.post('/staff/engagements/:ref/meetings', requireStaff(...STAFF), async (req, res) => {
   const e = await load(req); const b = req.body || {};
   const mins = parseInt(b.minutes, 10);
-  if (e.track !== 'europe') return guard(res, home(e), O.err(400, 'Buyer meetings belong to the market entry packages.'));
+  if (!(O.isMarket(e.track) && e.offer_kind === 'package')) return guard(res, home(e), O.err(400, 'Buyer meetings belong to the market entry packages.'));
   if (!t(b.buyer, 200) || !O.day(b.held_on) || !(mins > 0)) return guard(res, home(e), O.err(400, 'Give the buyer, the date and the length of the call in minutes.'));
   await db.query(`INSERT INTO engagement_meetings (engagement_id, held_on, buyer, buyer_kind, contact, minutes, decision_maker, fits_profile, founder_present, note, created_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
     [e.id, b.held_on, t(b.buyer, 200), ['buyer', 'distributor', 'importer', 'other'].includes(b.buyer_kind) ? b.buyer_kind : 'buyer', t(b.contact, 200) || null, mins, bool(b.decision_maker), b.fits_profile !== 'no', b.founder_present !== 'no', t(b.note, 1000) || null, req.person.id]);
@@ -155,7 +159,7 @@ r.post('/staff/engagements/:ref/meetings/:id/delete', requireStaff(...STAFF), as
 r.post('/staff/engagements/:ref/deals', requireStaff(...STAFF), async (req, res) => {
   const e = await load(req); const b = req.body || {};
   const rev = O.num(b.first_year_revenue);
-  if (e.track !== 'europe') return guard(res, home(e), O.err(400, 'Revenue-share deals belong to the market entry packages.'));
+  if (!(O.isMarket(e.track) && e.offer_kind === 'package')) return guard(res, home(e), O.err(400, 'Revenue-share deals belong to the market entry packages.'));
   if (!t(b.buyer, 200) || rev === null || rev < 0) return guard(res, home(e), O.err(400, 'Give the buyer and the first-year revenue.'));
   await db.query(`INSERT INTO engagement_deals (engagement_id, buyer, signed_on, first_year_revenue, brought_by_scalegate, note) VALUES ($1,$2,$3,$4,$5,$6)`, [e.id, t(b.buyer, 200), O.day(b.signed_on), rev, b.brought !== 'no', t(b.note, 500) || null]);
   res.redirect(home(e));

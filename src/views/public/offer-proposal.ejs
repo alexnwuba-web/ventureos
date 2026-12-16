@@ -1,5 +1,5 @@
 <%- include('../partials/head') %>
-<% const eur = (n) => '€' + full(n); const cur = (n, c) => (c === 'EUR' ? '€' : c + ' ') + full(n); %>
+<% const cur = (n, c) => (c === 'EUR' ? '€' : c + ' ') + full(n); %>
 <div class="wrap">
   <p class="eyebrow">ScaleGate · Your request <%= q.ref %></p>
   <h1>Charges for the services you chose</h1>
@@ -7,26 +7,28 @@
 
   <% if (!offers.length && !services.length) { %><div class="card"><p class="muted" style="margin:0">You did not choose a specific service, so there are no charges to show yet. We will come back to you to agree the right pathway, and send you the charges once we know what fits.</p></div><% } %>
 
-  <% if (offers.length) { %><h2>Into Europe</h2>
-    <% for (const o of offers) { const month = o.price_unit === 'month'; %>
+  <% const groups = [['Into Europe', ['europe', 'visa', 'grant']], ['Into Nigeria', ['nigeria_in']], ['Growing in Nigeria', ['nigeria_home']]]; %>
+  <% for (const [heading, tracks] of groups) { const mine = offers.filter((o) => tracks.includes(o.track)); if (!mine.length) continue; %><h2><%= heading %></h2>
+    <% for (const o of mine) { const month = o.price_unit === 'month'; const m = (n) => O.money(n, o.currency, full); const sprint = sprints[o.track]; const win = o.track === 'europe' ? 'grants' : 'funding'; const noun = o.track === 'europe' ? 'grant application' : 'funding application'; %>
       <div class="card">
         <div class="row between"><h3 style="margin:0"><%= o.name %></h3>
-          <div><% if (o.price !== null) { %><b style="font-size:24px"><%= o.price_from ? 'from ' : '' %><%= eur(o.price) %></b> <span class="muted"><%= month ? 'a month' : 'once' %></span><% } else { %><b style="font-size:20px"><%= eur(o.setup_fee) %> setup</b><% } %></div></div>
+          <div><% if (o.price !== null) { %><b style="font-size:24px"><%= o.price_from ? 'from ' : '' %><%= m(o.price) %></b> <span class="muted"><%= month ? 'a month' : 'once' %></span><% } else { %><b style="font-size:20px"><%= m(o.setup_fee) %> setup</b><% } %></div></div>
         <p class="muted small" style="margin:4px 0 8px"><%= o.tagline %></p>
         <ul class="small" style="padding-left:18px"><% for (const i of o.includes) { %><li><%= i %></li><% } %>
-          <% if (o.kind === 'package') { %><li><b><%= o.meetings_min %> to <%= o.meetings_max %> qualified buyer meetings every month</b>, <%= o.grants_min === o.grants_max ? o.grants_min + ' grant application' : o.grants_min + ' to ' + o.grants_max + ' grant applications' %> in your 6 months</li><% } %></ul>
+          <% if (o.kind === 'package') { %><li><b><%= o.meetings_min %> to <%= o.meetings_max %> qualified buyer meetings every month</b>, <%= o.grants_min === o.grants_max ? o.grants_min + ' ' + noun : o.grants_min + ' to ' + o.grants_max + ' ' + noun + 's' %> in your 6 months</li><% } %></ul>
         <p class="small muted" style="margin:0">
-          <% if (o.kind === 'package') { %>Six months, renewable for another six, billed monthly in advance, after the Market Entry Sprint (<%= sprint ? eur(sprint.price) + ' once, month 1' : '' %>). Guarantee: if we don't reach the minimum number of buyer meetings, we keep working at no extra cost until we do. Shared success: <%= full(o.success_pct) %>% of the grants we win with you and of the first-year revenue from deals we bring.<% } %>
+          <% if (o.kind === 'package') { %>Six months, renewable for another six, billed monthly in advance, after the <%= sprint ? sprint.name : 'Market Entry Sprint' %> (<%= sprint ? m(sprint.price) + ' once, month 1' : '' %>). Guarantee: if we don't reach the minimum number of buyer meetings, we keep working at no extra cost until we do. Shared success: <%= full(o.success_pct) %>% of the <%= win %> we win with you and of the first-year revenue from deals we bring.<% } %>
           <% if (o.kind === 'sprint') { %>Month 1, before any package. You keep every document, even if you stop here.<% } %>
-          <% if (o.kind === 'route') { %>12 months. The route starts without the sprint; add a market entry package and we agree the combined price in a call. Government, notary and accountant fees are not included.<% } %>
-          <% if (['cowrite', 'lead'].includes(o.kind)) { %>Success fee <%= full(o.success_pct) %>% on cash grants we worked on, capped at <%= eur(o.success_cap) %> per award (the cap limits our fee, not the grant), due on receipt of the funds.<% } %>
+          <% if (o.kind === 'route' && o.track === 'visa') { %>12 months. The route starts without the sprint; add a market entry package and we agree the combined price in a call. Government, notary and accountant fees are not included.<% } %>
+          <% if (o.kind === 'route' && o.track === 'nigeria_in') { %>6 months, billed monthly in advance. Add a Nigeria market entry package and we agree the combined price in a call. Government, regulator, lawyer and accountant fees are paid separately. ScaleGate does not give legal or tax advice: each service is given by a partner licensed in Nigeria.<% } %>
+          <% if (['cowrite', 'lead'].includes(o.kind)) { %>Success fee <%= full(o.success_pct) %>% on cash grants we worked on, capped at <%= m(o.success_cap) %> per award (the cap limits our fee, not the grant), due on receipt of the funds.<% } %>
           <% if (o.kind === 'scout') { %>Mapping only: you write and submit. No success fee.<% } %>
-          <% if (o.kind === 'project') { %>Plus <%= full(o.success_pct) %>% success fee, capped at <%= eur(o.success_cap) %> per award. Setup is invoiced 50% on signature and 50% when the submission pack is ready. With a Grant Lead contract of 6 months or more, one Grant Project is included with no setup.<% } %>
+          <% if (o.kind === 'project') { %>Plus <%= full(o.success_pct) %>% success fee, capped at <%= m(o.success_cap) %> per award. Setup is invoiced 50% on signature and 50% when the submission pack is ready. With a Grant Lead contract of 6 months or more, one Grant Project is included with no setup.<% } %>
         </p>
       </div>
     <% } %>
-    <p class="small muted">Grant Advisory terms are for discussion and are confirmed in writing when the work is scoped. Prices are in euro and exclude VAT.</p>
   <% } %>
+  <% if (offers.length) { const ng = offers.some((o) => o.track.startsWith('nigeria')); %><p class="small muted"><%= ng ? 'Grant Advisory and Nigeria terms' : 'Grant Advisory terms' %> are for discussion and are confirmed in writing when the work is scoped. Prices exclude VAT. <%= ng ? 'Prices for foreign businesses are in euro; prices for Nigerian companies are in naira.' : 'Prices are in euro.' %></p><% } %>
 
   <% if (services.length) { %><h2>Setting up in Africa</h2>
     <p class="muted small">Each service is delivered by a vetted partner licensed in the country. The price is the partner's fee with ScaleGate's platform fee included.</p>
