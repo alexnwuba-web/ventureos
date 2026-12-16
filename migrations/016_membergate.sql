@@ -25,17 +25,6 @@ CREATE TABLE IF NOT EXISTS units (
   updated_at  timestamptz NOT NULL DEFAULT now()
 );
 
--- Which groups a person belongs to, and what they may do there (kept for group-level features to come).
-CREATE TABLE IF NOT EXISTS unit_people (
-  unit_id        uuid NOT NULL REFERENCES units(id) ON DELETE CASCADE,
-  person_id      uuid NOT NULL REFERENCES people(id) ON DELETE CASCADE,
-  perms          text[] NOT NULL DEFAULT '{}',
-  member_number  text,
-  member_status  text,
-  last_entered_at timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (unit_id, person_id)
-);
-
 -- Hand-off tokens are used once.
 CREATE TABLE IF NOT EXISTS used_tokens (
   jti  text PRIMARY KEY,

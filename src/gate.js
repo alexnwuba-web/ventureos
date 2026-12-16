@@ -12,7 +12,8 @@
  *  - A session started this way has no staff rights, whoever the person is: ScaleGate staff sign in on VentureOS itself.
  *  - It lives only as long as the MemberGate sign-in it came from (fam): asked at most every 15 seconds (an outage keeps
  *    people signed in), and signing out here signs out on MemberGate and every Oxi site.
- *  - A token is used once.
+ *  - A token is used once. Group officers' rights in the token are ignored and not kept: what a member does in VentureOS is
+ *    private to them and ScaleGate, and a support view from Oxi Admin is refused.
  */
 const jwt = require('jsonwebtoken');
 const config = require('./config');
@@ -28,6 +29,9 @@ function verify(token) {
     throw Object.assign(new Error('That link is not valid or has expired. Open VentureOS again from your group on MemberGate.'), { status: 400 });
   }
   if (!p.sub || !UUID.test(String(p.sub)) || !p.email || !p.jti) throw Object.assign(new Error('That link is incomplete.'), { status: 400 });
+  // A member's VentureOS is private between them and ScaleGate. A "view as this user" session from Oxi Admin (claim sv) must
+  // never open it, even if MemberGate were to send one.
+  if (p.sv) throw Object.assign(new Error('VentureOS is private to the member and cannot be opened in a support view.'), { status: 403 });
   return p;
 }
 
@@ -62,10 +66,6 @@ async function absorb(p, q = db) {
       ON CONFLICT (id) DO UPDATE SET slug = EXCLUDED.slug, name = EXCLUDED.name, kind = EXCLUDED.kind, logo_url = EXCLUDED.logo_url, brand = EXCLUDED.brand,
         accent = EXCLUDED.accent, theme = EXCLUDED.theme, country = EXCLUDED.country, portal_url = EXCLUDED.portal_url, updated_at = now() RETURNING *`,
     [u.id, String(u.slug).slice(0, 80), String(u.name || u.slug).slice(0, 200), u.kind || 'group', safeUrl(u.logo_url), colour(u.brand), colour(u.accent), u.theme || null, u.country || 'NG', safeUrl(u.portal_url)]);
-    const m = p.membership || {};
-    await q.query(`INSERT INTO unit_people (unit_id, person_id, perms, member_number, member_status, last_entered_at) VALUES ($1,$2,$3,$4,$5, now())
-      ON CONFLICT (unit_id, person_id) DO UPDATE SET perms = EXCLUDED.perms, member_number = EXCLUDED.member_number, member_status = EXCLUDED.member_status, last_entered_at = now()`,
-    [unit.id, person.id, Array.isArray(p.perms) ? p.perms.map(String).slice(0, 80) : [], m.number || null, m.status || null]);
   }
   return { person, unit };
 }

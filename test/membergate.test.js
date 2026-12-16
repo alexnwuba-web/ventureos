@@ -65,44 +65,22 @@ test('a session from MemberGate never has staff rights, even for ScaleGate staff
   assert.equal(t.headers.location, '/my');
 });
 
-test('the console feed needs the module key and shows only the member\'s own items', async () => {
-  await request(app).get(`/api/gate/v1/console?person=${ACC}`).expect(401);
-  await request(app).get(`/api/gate/v1/console?person=${ACC}`).set({ authorization: 'Bearer wrong' }).expect(401);
-  await request(app).get('/api/gate/v1/console?person=nope').set(KEY).expect(400);
-  const empty = await request(app).get(`/api/gate/v1/console?person=${crypto.randomUUID()}`).set(KEY).expect(200);
-  assert.equal(empty.body.known, false); assert.deepEqual(empty.body.applications, []); assert.ok(empty.body.links.length >= 8);
-
-  const ada = await db.one('SELECT * FROM people WHERE membergate_id = $1', [ACC]);
-  const other = await db.one('SELECT * FROM people WHERE email = $1', ['tola@example.ng']);
-  const mk = async (owner, name) => {
-    const v = await db.one(`INSERT INTO ventures (owner_id, name, pillar) VALUES ($1,$2,'make') RETURNING *`, [owner.id, name]);
-    return db.one(`INSERT INTO applications (ref, venture_id, applicant_id, kinds, status) VALUES ($1,$2,$3,'{equity}','submitted') RETURNING *`, ['VOS-T-' + name.slice(0, 3), v.id, owner.id]);
-  };
-  const mine = await mk(ada, 'Adaptive Looms'), theirs = await mk(other, 'Tola Farms');
-  await db.query(`INSERT INTO meetings (application_id, title, starts_at, status) VALUES ($1,'First meeting', now() + interval '3 days','proposed'), ($2,'Their meeting', now() + interval '3 days','proposed')`, [mine.id, theirs.id]);
-  await db.query(`INSERT INTO document_requests (application_id, title) VALUES ($1,'Tax returns'), ($2,'Other tax returns')`, [mine.id, theirs.id]);
-  await db.query(`INSERT INTO actions (application_id, body, owner) VALUES ($1,'Send the cap table','founder')`, [mine.id]);
-
-  const f = (await request(app).get(`/api/gate/v1/console?person=${ACC}`).set(KEY).expect(200)).body;
-  assert.equal(f.known, true);
-  assert.deepEqual(f.applications.map((x) => x.venture), ['Adaptive Looms']);
-  assert.equal(f.applications[0].path, `/my/a/${mine.ref}`);
-  assert.equal(f.meetings.length, 1); assert.equal(f.meetings[0].needs_answer, true);
-  assert.deepEqual(f.followups.map((x) => x.title).sort(), ['Send the cap table', 'Tax returns']);
-  assert.equal(f.counts.to_do, 3);
-  assert.ok(!JSON.stringify(f).includes('Tola'));
-  assert.ok(!/internal|score/i.test(JSON.stringify(f)));
+test('nothing is read back into MemberGate: there is no feed, and a member\'s pages are private', async () => {
+  // The old console feed does not exist, with or without the module key.
+  await request(app).get(`/api/gate/v1/console?person=${ACC}`).set(KEY).expect(404);
+  await request(app).get(`/api/gate/v1/console?person=${ACC}`).expect(404);
+  // The hand-off keeps nobody's officer rights.
+  const cols = await db.many(`SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'unit_people'`);
+  assert.equal(cols.length, 0);
 });
 
-test('the feed finds a founder who has not yet opened VentureOS from MemberGate by a confirmed email', async () => {
-  const acc = crypto.randomUUID();
-  const none = (await request(app).get(`/api/gate/v1/console?person=${acc}`).set(KEY)).body;
-  assert.equal(none.known, false);
-  const via = (await request(app).get(`/api/gate/v1/console?person=${acc}&email=sam@example.ng`).set(KEY)).body;
-  assert.equal(via.known, false);
-  await signIn(app, 'sam@example.ng', 'Sam Founder');
-  const found = (await request(app).get(`/api/gate/v1/console?person=${acc}&email=sam@example.ng`).set(KEY)).body;
-  assert.equal(found.known, true);
+test('a support view from Oxi Admin can never open a member\'s VentureOS', async () => {
+  const a = request.agent(app);
+  const sv = { id: crypto.randomUUID(), mode: 'view', until: new Date(Date.now() + 3e5).toISOString(), by: 'admin@oxi.test', reason: 'checking', admin: 'x' };
+  const r = await enter(a, claims({ sub: crypto.randomUUID(), email: 'private@example.ng', sv })).expect(403);
+  assert.match(r.text, /private to the member/);
+  assert.equal(await db.one('SELECT count(*)::int AS n FROM people WHERE email = $1', ['private@example.ng']).then((x) => x.n), 0);
+  await a.get('/my').expect(302);
 });
 
 test('signing out of VentureOS ends the MemberGate sign-in and returns to the group', async () => {
