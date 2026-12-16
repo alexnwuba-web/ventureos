@@ -70,6 +70,7 @@ function createApp() {
   app.use(wrap(require('./routes/providers')));
   app.use(wrap(require('./routes/visits')));
   app.use(wrap(require('./routes/phase3')));
+  app.use(wrap(require('./routes/offers')));
   app.use(wrap(require('./routes/my')));
   app.use(wrap(require('./routes/staff')));
   app.use(wrap(require('./routes/events')));

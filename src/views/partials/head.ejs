@@ -46,6 +46,7 @@
           const groups = [
             { label: 'Programme', show: ['admin', 'officer', 'committee'].includes(staff), items: [['/staff/meetings', 'Meetings'], ['/staff/events', 'Events'], ['/staff/cohorts', 'Cohorts'], ['/staff/visits', 'Visits', officer]] },
             { label: 'Services', show: officer, items: [['/staff/providers', 'Providers'], ['/staff/catalogue', 'Catalogue'], ['/staff/briefs', 'Briefs'], ['/staff/questions', 'Q&A'], ['/staff/match', 'Matchmaking']] },
+            { label: 'Offers', show: ['admin', 'officer', 'committee'].includes(staff), items: [['/staff/requests', 'Call requests', officer], ['/staff/engagements', 'Engagements'], ['/staff/offers', 'Prices']] },
             { label: 'Markets', show: officer, items: [['/staff/africa', 'Africa questions'], ['/staff/europe', 'Europe questions'], ['/staff/partners', 'Partners']] },
             { label: 'Site', show: staff === 'admin', items: [['/staff/site', 'Front page'], ['/staff/people', 'Staff']] }
           ];
@@ -59,13 +60,13 @@
             </details>
           <% }) %>
         <% } %>
-        <% if (staff) { const my = [['/my', 'My applications', path === '/my' || path.startsWith('/my/a')], ['/my/briefs', 'My briefs'], ['/my/questions', 'Ask'], ['/my/match', 'Matchmaking'], ['/my/visits', 'Visits']]; if (typeof isProvider !== 'undefined' && isProvider) my.push(['/provide', 'Provider']); const myOn = path.startsWith('/my') || path.startsWith('/provide'); %>
+        <% if (staff) { const my = [['/my', 'My applications', path === '/my' || path.startsWith('/my/a')], ['/my/engagements', 'My ScaleGate work'], ['/my/briefs', 'My briefs'], ['/my/questions', 'Ask'], ['/my/match', 'Matchmaking'], ['/my/visits', 'Visits']]; if (typeof isProvider !== 'undefined' && isProvider) my.push(['/provide', 'Provider']); const myOn = path.startsWith('/my') || path.startsWith('/provide'); %>
           <details class="menu menu--right<%= myOn ? ' menu--on' : '' %>"><summary>My account</summary>
             <div class="menu__list"><% my.forEach((i) => { const on = i[2] !== undefined ? i[2] : path.startsWith(i[0]); %><a href="<%= i[0] %>" class="<%= on ? 'on' : '' %>"><%= i[1] %></a><% }) %></div>
           </details>
         <% } else { %>
         <a href="/my" class="<%= path.startsWith('/my') ? 'on' : '' %>"><%= staff ? 'My applications' : 'Your applications' %></a>
-        <a href="/my/briefs" class="<%= path.startsWith('/my/briefs') ? 'on' : '' %>">Briefs</a><a href="/my/questions" class="<%= path.startsWith('/my/questions') ? 'on' : '' %>">Ask</a><a href="/my/match" class="<%= path.startsWith('/my/match') ? 'on' : '' %>">Matchmaking</a>
+        <a href="/my/engagements" class="<%= path.startsWith('/my/engagements') ? 'on' : '' %>">ScaleGate work</a><a href="/my/briefs" class="<%= path.startsWith('/my/briefs') ? 'on' : '' %>">Briefs</a><a href="/my/questions" class="<%= path.startsWith('/my/questions') ? 'on' : '' %>">Ask</a><a href="/my/match" class="<%= path.startsWith('/my/match') ? 'on' : '' %>">Matchmaking</a>
         <a href="/my/visits" class="<%= path.startsWith('/my/visits') ? 'on' : '' %>">Visits</a>
         <% if (typeof isProvider !== 'undefined' && isProvider) { %><a href="/provide" class="<%= path.startsWith('/provide') ? 'on' : '' %>">Provider</a><% } %>
         <% } %>
@@ -73,6 +74,7 @@
       <% } else { %>
         <a href="/#scalegate">Programmes</a>
         <a href="/events" class="<%= path.startsWith('/events') ? 'on' : '' %>">Events</a>
+        <a href="/offers" class="<%= path.startsWith('/offers') ? 'on' : '' %>">Offers</a>
         <a href="/services" class="<%= path.startsWith('/services') ? 'on' : '' %>">Services</a>
         <a href="/enter-europe" class="<%= path.startsWith('/enter-europe') ? 'on' : '' %>">To Europe</a>
         <a href="/enter-africa" class="<%= path.startsWith('/enter-africa') ? 'on' : '' %>">Enter Africa</a>

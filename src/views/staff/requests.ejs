@@ -1,0 +1,7 @@
+<%- include('../partials/head') %>
+<div class="wrap"><h1>Call requests</h1>
+  <p class="muted">From the public "Book a call" page. Check the fit, then scope the work.</p>
+  <% for (const q of list) { const s = O.REQUEST_STATUS[q.status]; %><a class="card" style="display:block" href="/staff/requests/<%= q.ref %>"><div class="row between"><div><b><%= q.name %></b> <span class="muted small">· <%= q.ref %> · <%= O.TRACKS[q.track] %><%= q.company ? ' · ' + q.company : '' %> · <%= date(q.created_at) %></span></div><span class="badge <%= s[1] %>"><%= s[0] %></span></div></a><% } %>
+  <% if (!list.length) { %><p class="muted">No requests yet.</p><% } %>
+</div>
+<%- include('../partials/foot') %>

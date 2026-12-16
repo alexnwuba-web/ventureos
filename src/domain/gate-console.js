@@ -10,6 +10,7 @@ const V = require('../lib/view');
 
 const LINKS = [
   { label: 'Start an application', path: '/my/new', summary: 'Residency, equity, debt or a grant' },
+  { label: 'ScaleGate offers', path: '/offers', summary: 'Market entry, the Startup Visa route and Grant Advisory' },
   { label: 'Services', path: '/services', summary: 'Legal, setup and advisory services from partner providers' },
   { label: 'Ask a provider', path: '/my/questions', summary: 'An anonymous question to a licensed partner' },
   { label: 'Service briefs', path: '/my/briefs', summary: 'The services you need, cleared and quoted' },
@@ -31,7 +32,7 @@ async function personFor(membergateId, email) {
 }
 
 async function feed(membergateId, email = null) {
-  const out = { base_url: require('../config').baseUrl, known: false, applications: [], meetings: [], followups: [], visits: [], briefs: [], questions: [], matches: [], events: [], links: LINKS, counts: { to_do: 0 } };
+  const out = { base_url: require('../config').baseUrl, known: false, applications: [], meetings: [], followups: [], visits: [], engagements: [], briefs: [], questions: [], matches: [], events: [], links: LINKS, counts: { to_do: 0 } };
   const p = await personFor(membergateId, email);
   if (!p) return out;
   out.known = true;
@@ -63,6 +64,9 @@ async function feed(membergateId, email = null) {
   for (const v of await db.many(`SELECT v.ref, v.status, v.arrive_on, v.depart_on, l.name AS place FROM visits v JOIN locations l ON l.id = v.location_id
       WHERE v.person_id = $1 AND v.status NOT IN ('cancelled','completed') ORDER BY v.arrive_on LIMIT 5`, [p.id])) {
     out.visits.push({ title: `${v.place}, ${V.date(v.arrive_on)} to ${V.date(v.depart_on)}`, status: v.status.replace('_', ' '), path: `/my/visits/${v.ref}` });
+  }
+  for (const e of await db.many(`SELECT e.ref, e.status, o.name FROM engagements e JOIN offers o ON o.code = e.offer_code WHERE e.person_id = $1 AND e.status NOT IN ('cancelled','completed') ORDER BY e.created_at DESC LIMIT 5`, [p.id])) {
+    out.engagements.push({ title: `${e.name} · ${e.ref}`, status: e.status.replace('_', ' '), path: `/my/engagements/${e.ref}` });
   }
   for (const b of await db.many(`SELECT ref, country, status FROM briefs WHERE person_id = $1 AND status NOT IN ('closed','rejected') ORDER BY created_at DESC LIMIT 5`, [p.id])) {
     out.briefs.push({ title: `Service brief ${b.ref} · ${b.country}`, status: b.status.replace('_', ' '), path: `/my/briefs/${b.ref}` });

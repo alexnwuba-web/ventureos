@@ -54,10 +54,13 @@ test('a provider registers, uploads a licence, and only sees services after Scal
 
 test('clients see one price with the platform fee included; an expired licence hides the offer', async () => {
   await admin.post('/staff/catalogue/fees').type('form').send({ fee_legal_advice: '10' }).expect(302);
-  let r = await request(app).get('/services?country=Nigeria').expect(200);
+  assert.doesNotMatch((await request(app).get('/services?country=Nigeria').expect(200)).text, /165,000/); // charges are not on the public list
+  const svc = await db.one(`SELECT id FROM services WHERE country = 'Nigeria' AND category = 'legal_advice' AND review = 'approved' LIMIT 1`);
+  const ask = await request(app).post('/offers/book').type('form').send({ name: 'Visitor', email: 'visitor@example.com', priority: 'Set up in Nigeria', consent: 'on', service: svc.id }).expect(302);
+  let r = await request(app).get(ask.headers.location).expect(200);
   assert.match(r.text, /165,000/);
   await db.query(`UPDATE provider_credentials SET expires_on = current_date - 1`);
-  r = await request(app).get('/services?country=Nigeria').expect(200);
+  r = await request(app).get(ask.headers.location).expect(200);
   assert.doesNotMatch(r.text, /165,000/);
   await db.query(`UPDATE provider_credentials SET expires_on = current_date + 100`);
 });

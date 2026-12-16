@@ -1,0 +1,22 @@
+<%- include('../partials/head') %>
+<div class="wrap"><h1>Offers and prices</h1>
+  <p class="muted">The price list shown on <a href="/offers">/offers</a>. A change applies to new engagements only: every engagement keeps the terms it was scoped with. Grant Advisory terms are for discussion; Grant Project setup is invoiced 50% on signature and 50% when the submission pack is ready.</p>
+  <% if (error) { %><div class="notice err"><%= error %></div><% } %>
+  <% if (saved) { %><div class="notice ok">Saved <%= saved %>.</div><% } %>
+  <% for (const o of list) { %>
+    <div class="card small"><div class="row between"><div><b><%= o.name %></b> <span class="muted">· <%= O.TRACKS[o.track] %> · <%= o.code %></span> <% if (!o.active) { %><span class="badge muted">Hidden</span><% } %></div><span><%= O.price(o, full) %> <%= o.currency %> <span class="muted"><%= O.unit(o) %></span></span></div>
+      <% if (isAdmin) { %>
+      <form method="post" action="/staff/offers/<%= o.code %>" class="row" style="margin-top:8px">
+        <label>Fee <input type="number" name="price" step="any" min="0" value="<%= o.price === null ? '' : o.price %>" style="width:90px"></label>
+        <label>Setup <input type="number" name="setup_fee" step="any" min="0" value="<%= o.setup_fee %>" style="width:90px"></label>
+        <label>Success % <input type="number" name="success_pct" step="any" min="0" max="100" value="<%= o.success_pct === null ? '' : o.success_pct %>" style="width:70px"></label>
+        <label>Cap <input type="number" name="success_cap" step="any" min="0" value="<%= o.success_cap === null ? '' : o.success_cap %>" style="width:90px"></label>
+        <label>Meetings min <input type="number" name="meetings_min" min="0" value="<%= o.meetings_min === null ? '' : o.meetings_min %>" style="width:60px"></label>
+        <label>max <input type="number" name="meetings_max" min="0" value="<%= o.meetings_max === null ? '' : o.meetings_max %>" style="width:60px"></label>
+        <label>Shown <select name="active"><option value="yes" <%= o.active ? 'selected' : '' %>>Yes</option><option value="no" <%= !o.active ? 'selected' : '' %>>No</option></select></label>
+        <button class="btn small" type="submit">Save</button></form>
+      <% } %>
+    </div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

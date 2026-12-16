@@ -1,0 +1,30 @@
+<%- include('../partials/head') %>
+<% const s = O.REQUEST_STATUS[q.status]; %>
+<div class="wrap"><p class="small"><a href="/staff/requests">← Call requests</a></p>
+  <div class="row between"><h1 style="margin:0"><%= q.name %> · <%= q.ref %></h1><span class="badge <%= s[1] %>"><%= s[0] %></span></div>
+  <p class="muted"><%= O.TRACKS[q.track] %> · <%= q.email %><%= q.phone ? ' · ' + q.phone : '' %><%= q.company ? ' · ' + q.company : '' %><%= q.country ? ' · ' + q.country : '' %><%= q.stage ? ' · ' + q.stage : '' %><%= q.offer_code ? ' · had in mind: ' + q.offer_code : '' %></p>
+  <% if (error) { %><div class="notice err"><%= error %></div><% } %>
+  <p class="answer" style="white-space:pre-wrap"><%= q.priority %></p>
+  <div class="card small"><b>Chose</b><% if (chosen.length) { %><ul style="margin:6px 0 0;padding-left:18px"><% for (const c of chosen) { %><li><%= c.label %> <span class="muted">· <%= c.place %></span></li><% } %></ul><p class="muted" style="margin:6px 0 0">The private charges page: <a href="<%= proposalUrl %>"><%= proposalUrl %></a></p><% } else { %><span class="muted"> no specific service; send the charges once the fit is clear.</span><% } %></div>
+  <% if (engagements.length) { %><div class="notice ok">Scoped: <% for (const e of engagements) { %><a href="/staff/engagements/<%= e.ref %>"><%= e.ref %></a> <% } %></div><% } %>
+
+  <form class="card" method="post" action="/staff/requests/<%= q.ref %>/review"><h3 style="margin-top:0">Fit check</h3>
+    <div class="field"><label class="lbl">Notes on the fit (product, market, who the decision makers are)</label><textarea name="fit_note" maxlength="3000"><%= q.fit_note || '' %></textarea></div>
+    <div class="row"><button class="btn small" name="status" value="reviewing" type="submit">Save: reviewing</button><button class="btn small ghost" name="status" value="declined" type="submit">Not a fit</button><button class="btn small ghost" name="status" value="closed" type="submit">Close</button></div>
+  </form>
+
+  <form class="card" method="post" action="/staff/requests/<%= q.ref %>/scope"><h3 style="margin-top:0">Scope the work</h3>
+    <p class="muted small">Agree the tier or project, responsibilities, schedule and commercial terms. The prices are copied from the price list; change the monthly fee only for a fee agreed in a call (for example the Startup Visa route combined with a package).</p>
+    <div class="grid g2">
+      <div class="field"><label class="lbl">Package, route or tier</label><select name="offer_code"><% for (const o of offers) { %><option value="<%= o.code %>" <%= q.offer_code === o.code ? 'selected' : '' %>><%= o.name %></option><% } %></select></div>
+      <div class="field"><label class="lbl">Start date</label><input type="date" name="started_on"></div>
+      <div class="field"><label class="lbl">Term in months (Grant Lead of 6+ includes one Grant Project)</label><input type="number" name="term_months" min="1" max="36"></div>
+      <div class="field"><label class="lbl">Monthly fee (EUR), blank for the list price</label><input type="number" name="monthly_fee" min="0" step="1"></div>
+    </div>
+    <label class="checkline"><input type="checkbox" name="with_sprint"><span>Include the Market Entry Sprint (EUR 750, month 1). Market entry packages only.</span></label>
+    <label class="checkline"><input type="checkbox" name="with_visa"><span>Combine with the Startup Visa route. Market entry packages only.</span></label>
+    <div class="field"><label class="lbl">Terms agreed beyond the price list</label><textarea name="terms_note" maxlength="2000"></textarea></div>
+    <button class="btn gold small" type="submit">Create the engagement</button>
+  </form>
+</div>
+<%- include('../partials/foot') %>
