@@ -1,0 +1,125 @@
+<%- include('../partials/head') %>
+<% const eur = (n) => '€' + full(n); const s = O.STATUS[e.status]; const st = d.stats; %>
+<div class="wrap"><p class="small"><a href="/staff/engagements">← Engagements</a></p>
+  <div class="row between"><h1 style="margin:0"><%= e.offer_name %><%= e.with_visa ? ' + Startup Visa route' : '' %></h1><span class="badge <%= s[1] %>"><%= s[0] %></span></div>
+  <p class="muted"><%= e.ref %> · <%= e.person_name %> (<%= e.person_email %>)<%= e.company ? ' · ' + e.company : '' %> · <a href="/my/engagements/<%= e.ref %>">what the founder sees</a></p>
+  <% if (error) { %><div class="notice err"><%= error %></div><% } %>
+
+  <div class="card"><h3 style="margin-top:0">Terms</h3>
+    <p class="muted small">Copied from the price list when scoped<%= e.sprint_fee > 0 ? ' · sprint ' + eur(e.sprint_fee) + ' in month 1' : '' %><%= e.success_pct ? ' · success fee ' + full(e.success_pct) + '%' + (e.success_cap ? ', cap ' + eur(e.success_cap) + ' per award' : '') : '' %><%= e.meetings_min ? ' · ' + e.meetings_min + ' to ' + e.meetings_max + ' qualified meetings a month' : '' %>. Prices exclude VAT.</p>
+    <% if (canRun) { %>
+    <form method="post" action="/staff/engagements/<%= e.ref %>/terms">
+      <div class="grid g2">
+        <div class="field"><label class="lbl">Status</label><select name="status"><% for (const [k, v] of Object.entries(O.STATUS)) { %><option value="<%= k %>" <%= e.status === k ? 'selected' : '' %>><%= v[0] %></option><% } %></select></div>
+        <div class="field"><label class="lbl">Start date</label><input type="date" name="started_on" value="<%= e.started_on ? new Date(e.started_on).toISOString().slice(0, 10) : '' %>"></div>
+        <div class="field"><label class="lbl">Term (months)</label><input type="number" name="term_months" min="1" max="36" value="<%= e.term_months || '' %>"></div>
+        <div class="field"><label class="lbl">Monthly fee (EUR)</label><input type="number" name="monthly_fee" min="0" step="1" value="<%= e.monthly_fee === null ? '' : e.monthly_fee %>"></div>
+      </div>
+      <div class="field"><label class="lbl">Terms agreed beyond the price list</label><textarea name="terms_note" maxlength="2000"><%= e.terms_note || '' %></textarea></div>
+      <button class="btn small" type="submit">Save</button>
+    </form>
+    <% } else { %><p><%= e.monthly_fee === null ? '' : eur(e.monthly_fee) + ' a month. ' %><%= e.started_on ? 'Started ' + date(e.started_on) + '.' : '' %></p><% if (e.terms_note) { %><p style="white-space:pre-wrap"><%= e.terms_note %></p><% } %><% } %>
+  </div>
+
+  <% for (const [k, label] of [['sprint', 'Market Entry Sprint: documents handed over'], ['visa', 'Startup Visa route']]) { const its = d.items.filter((i) => i.group_key === k); if (!its.length) continue; %>
+    <div class="card"><h3 style="margin-top:0"><%= label %></h3>
+      <% for (const i of its) { %>
+        <form class="row" method="post" action="/staff/engagements/<%= e.ref %>/items/<%= i.id %>" style="margin:6px 0">
+          <label class="checkline" style="margin:0"><input type="checkbox" name="done" <%= i.done_at ? 'checked' : '' %> <%= canRun ? '' : 'disabled' %>><span><%= i.label %></span></label>
+          <% if (canRun) { %><input type="text" name="note" value="<%= i.note || '' %>" placeholder="Note" maxlength="500" style="flex:1;min-width:140px"><button class="btn small ghost" type="submit">Save</button><% } %>
+          <% if (i.done_at) { %><span class="badge green"><%= date(i.done_at) %></span><% } %>
+        </form>
+      <% } %>
+    </div>
+  <% } %>
+
+  <% if (st) { %>
+    <div class="card"><h3 style="margin-top:0">Buyer meetings and the guarantee</h3>
+      <p class="muted">Qualified: <b><%= st.qualified %></b> of <%= st.total %> logged · this month <b><%= st.thisMonth %></b> (minimum <%= st.min %>, aim <%= st.max %>) · <%= st.passed %> month<%= st.passed === 1 ? '' : 's' %> fully passed.</p>
+      <% if (st.owed > 0) { %><div class="notice warn"><b>Guarantee: <%= st.owed %> qualified meeting<%= st.owed === 1 ? '' : 's' %> owed.</b> The minimum is <%= st.min %> a month; the shortfall over the passed months is delivered at no extra cost. Surplus in one month counts toward another. This count is a tracking aid: confirm it against the signed terms.</div><% } %>
+      <% if (st.months.length) { %><table class="tablein"><tr><th>Month</th><th>Qualified</th><th>Minimum</th><th></th></tr><% for (const m of st.months) { %><tr><td><%= m.key %></td><td><%= m.qualified %> of <%= m.held %> held</td><td><%= st.min %></td><td><%= m.current ? 'this month' : m.met ? 'met' : 'short' %></td></tr><% } %></table><% } %>
+      <% for (const m of d.meetings) { const ok = O.qualified(m); const why = O.whyNot(m); %>
+        <div class="row between small" style="margin:8px 0"><div><span class="badge <%= ok ? 'green' : 'amber' %>"><%= ok ? 'Qualified' : 'Not yet: ' + why.join(', ') %></span> <b><%= m.buyer %></b> <span class="muted">· <%= m.buyer_kind %> · <%= date(m.held_on) %> · <%= m.minutes %> min<%= m.contact ? ' · ' + m.contact : '' %></span></div>
+          <% if (canRun) { %><form method="post" action="/staff/engagements/<%= e.ref %>/meetings/<%= m.id %>/delete"><button class="linkbtn small" type="submit">Remove</button></form><% } %></div>
+      <% } %>
+      <% if (canRun) { %>
+      <form method="post" action="/staff/engagements/<%= e.ref %>/meetings" style="margin-top:12px"><h4>Log a buyer meeting</h4>
+        <div class="grid g3">
+          <div class="field"><label class="lbl">Buyer, distributor or importer</label><input type="text" name="buyer" maxlength="200" required></div>
+          <div class="field"><label class="lbl">Type</label><select name="buyer_kind"><option value="buyer">Buyer</option><option value="distributor">Distributor</option><option value="importer">Importer</option><option value="other">Other</option></select></div>
+          <div class="field"><label class="lbl">Contact and role</label><input type="text" name="contact" maxlength="200"></div>
+          <div class="field"><label class="lbl">Date</label><input type="date" name="held_on" required></div>
+          <div class="field"><label class="lbl">Length (minutes)</label><input type="number" name="minutes" min="1" max="600" required></div>
+          <div class="field"><label class="lbl">Notes</label><input type="text" name="note" maxlength="1000"></div>
+        </div>
+        <label class="checkline"><input type="checkbox" name="decision_maker"><span>The contact is a decision maker</span></label>
+        <div class="row"><label class="small">Fits the profile <select name="fits_profile"><option value="yes">Yes</option><option value="no">No</option></select></label>
+          <label class="small">Founder in the call <select name="founder_present"><option value="yes">Yes</option><option value="no">No</option></select></label></div>
+        <button class="btn small" type="submit">Log meeting</button>
+      </form>
+      <% } %>
+    </div>
+    <div class="card"><h3 style="margin-top:0">Deals brought: first-year revenue</h3>
+      <p class="muted small">Shared success: <%= full(e.success_pct) %>% of first-year revenue from deals ScaleGate brings.</p>
+      <% for (const x of d.deals) { %><div class="small" style="margin:6px 0"><b><%= x.buyer %></b> <span class="muted">· <%= x.signed_on ? date(x.signed_on) : 'unsigned' %> · revenue <%= eur(x.first_year_revenue) %> · <%= x.brought_by_scalegate ? 'brought by ScaleGate' : 'not ours' %></span> → fee <b><%= eur(O.dealFee(e, x)) %></b></div><% } %>
+      <% if (canRun) { %><form method="post" action="/staff/engagements/<%= e.ref %>/deals" class="row" style="margin-top:8px">
+        <input type="text" name="buyer" placeholder="Buyer" maxlength="200" required><input type="date" name="signed_on"><input type="number" name="first_year_revenue" min="0" step="any" placeholder="First-year revenue (EUR)" required>
+        <select name="brought"><option value="yes">Brought by ScaleGate</option><option value="no">Founder's own</option></select><button class="btn small" type="submit">Add</button></form><% } %>
+    </div>
+  <% } %>
+
+  <% if (e.track === 'grant' || e.track === 'europe') { %>
+    <div class="card"><h3 style="margin-top:0">Grant files</h3>
+      <% if (e.track === 'grant' && d.liveMax && d.live > d.liveMax) { %><div class="notice warn"><%= d.live %> live applications; this tier covers up to <%= d.liveMax %> at a time.</div><% } %>
+      <% if (e.offer_code === 'grant_scout') { %><p class="muted small">Grant Scout is mapping only: opportunity map, eligibility screen, shortlist of routes. No success fee.</p><% } %>
+      <p class="muted small">Scan ends in a clear go or no-go before effort is spent. The success fee is ScaleGate's fee on attributable cash grants and falls due on receipt of the funds; the cap limits the fee, not the grant.</p>
+      <% for (const f of d.files) { const fs = O.FILE_STATUS[f.status]; %>
+        <div class="card small" style="margin:12px 0 0">
+          <div class="row between"><div><b><%= f.name %></b> <span class="muted"><%= f.kind === 'project' ? '· Grant Project' : '' %><%= f.funder ? ' · ' + f.funder : '' %><%= f.call_ref ? ' · ' + f.call_ref : '' %><%= f.closes_on ? ' · closes ' + date(f.closes_on) : '' %></span></div><span class="badge <%= fs[1] %>"><%= fs[0] %></span></div>
+          <p class="muted" style="margin:4px 0">Fee basis: <%= f.fee_pct ? full(f.fee_pct) + '%' + (f.fee_cap ? ', cap ' + eur(f.fee_cap) : '') : 'none' %><%= f.kind === 'project' ? ' · setup ' + (f.setup_fee > 0 ? eur(f.setup_fee) + ' (50% on signature, 50% when the submission pack is ready)' : 'included, no setup') : '' %></p>
+          <% if (f.success.fee > 0) { %><p style="margin:4px 0"><b>Success fee <%= eur(f.success.fee) %></b><%= f.success.capped ? ' (capped)' : '' %> · <%= f.success.due ? 'due, funds received ' + date(f.funds_received_on) : 'falls due on receipt of the funds' %></p><% } else if (f.success.why && f.status === 'awarded') { %><p class="muted" style="margin:4px 0"><%= f.success.why %></p><% } %>
+          <% if (canRun) { %>
+          <form method="post" action="/staff/engagements/<%= e.ref %>/grants/<%= f.id %>">
+            <div class="grid g3">
+              <div class="field"><label class="lbl">Step</label><select name="step"><% for (const g of O.GRANT_STEPS) { %><option value="<%= g[0] %>" <%= f.step === g[0] ? 'selected' : '' %>><%= g[1] %></option><% } %></select></div>
+              <div class="field"><label class="lbl">Go or no-go</label><select name="decision"><option value="pending" <%= f.decision === 'pending' ? 'selected' : '' %>>Pending</option><option value="go" <%= f.decision === 'go' ? 'selected' : '' %>>Go</option><option value="no_go" <%= f.decision === 'no_go' ? 'selected' : '' %>>No-go</option></select></div>
+              <div class="field"><label class="lbl">Status</label><select name="status"><% for (const [k, v] of Object.entries(O.FILE_STATUS)) { %><option value="<%= k %>" <%= f.status === k ? 'selected' : '' %>><%= v[0] %></option><% } %></select></div>
+              <div class="field"><label class="lbl">Requested (EUR)</label><input type="number" name="amount_requested" min="0" step="any" value="<%= f.amount_requested === null ? '' : f.amount_requested %>"></div>
+              <div class="field"><label class="lbl">Awarded (EUR)</label><input type="number" name="amount_awarded" min="0" step="any" value="<%= f.amount_awarded === null ? '' : f.amount_awarded %>"></div>
+              <div class="field"><label class="lbl">Award type</label><select name="award_type"><option value="cash" <%= f.award_type === 'cash' ? 'selected' : '' %>>Cash grant</option><option value="tax_credit" <%= f.award_type === 'tax_credit' ? 'selected' : '' %>>Tax credit</option><option value="in_kind" <%= f.award_type === 'in_kind' ? 'selected' : '' %>>In-kind support</option></select></div>
+              <div class="field"><label class="lbl">Attributable to our work</label><select name="attributable"><option value="yes" <%= f.attributable ? 'selected' : '' %>>Yes</option><option value="no" <%= !f.attributable ? 'selected' : '' %>>No</option></select></div>
+              <div class="field"><label class="lbl">Funds received on</label><input type="date" name="funds_received_on" value="<%= f.funds_received_on ? new Date(f.funds_received_on).toISOString().slice(0, 10) : '' %>"></div>
+              <div class="field"><label class="lbl">Notes</label><input type="text" name="note" value="<%= f.note || '' %>" maxlength="1000"></div>
+              <% if (f.kind === 'project' && f.setup_fee > 0) { %>
+              <div class="field"><label class="lbl">Setup invoiced: on signature</label><input type="date" name="setup_signature_invoiced_on" value="<%= f.setup_signature_invoiced_on ? new Date(f.setup_signature_invoiced_on).toISOString().slice(0, 10) : '' %>"></div>
+              <div class="field"><label class="lbl">Setup invoiced: pack ready</label><input type="date" name="setup_pack_invoiced_on" value="<%= f.setup_pack_invoiced_on ? new Date(f.setup_pack_invoiced_on).toISOString().slice(0, 10) : '' %>"></div>
+              <% } %>
+            </div>
+            <button class="btn small" type="submit">Save file</button>
+          </form>
+          <% } %>
+        </div>
+      <% } %>
+      <% if (canRun && e.offer_code !== 'grant_scout') { %>
+      <form method="post" action="/staff/engagements/<%= e.ref %>/grants" style="margin-top:14px"><h4>Add a grant file</h4>
+        <div class="grid g3">
+          <div class="field"><label class="lbl">Call or project</label><input type="text" name="name" maxlength="200" required></div>
+          <div class="field"><label class="lbl">Funder</label><input type="text" name="funder" maxlength="200"></div>
+          <div class="field"><label class="lbl">Call reference</label><input type="text" name="call_ref" maxlength="120"></div>
+          <div class="field"><label class="lbl">Closes on</label><input type="date" name="closes_on"></div>
+          <div class="field"><label class="lbl">Amount requested (EUR)</label><input type="number" name="amount_requested" min="0" step="any"></div>
+          <div class="field"><label class="lbl">Type</label><select name="kind"><option value="application">Application</option><% if (e.track === 'grant' && e.offer_code !== 'grant_cowrite') { %><option value="project">Grant Project (large file)</option><% } %></select></div>
+        </div>
+        <% if (e.track === 'grant' && e.offer_code !== 'grant_cowrite') { %><p class="muted small">A Grant Project under this contract carries setup of <b><%= eur(projectSetup) %></b><%= projectSetup === 0 ? ' (included in a Grant Lead of 6+ months)' : '' %> and a <%= full(4) %>% success fee, never together with this tier's fee on one award.</p><% } %>
+        <div class="field"><label class="lbl">Notes</label><input type="text" name="note" maxlength="1000"></div>
+        <button class="btn small" type="submit">Add file</button>
+      </form>
+      <% } %>
+    </div>
+  <% } %>
+
+  <div class="card"><h3 style="margin-top:0">Success fees so far</h3>
+    <p style="margin:0">Grants: <b><%= eur(d.fees.grants) %></b><% if (e.track === 'europe') { %> · Deals: <b><%= eur(d.fees.deals) %></b><% } %>. Retainers, setup and the sprint are invoiced separately.</p>
+  </div>
+</div>
+<%- include('../partials/foot') %>

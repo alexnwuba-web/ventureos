@@ -1,0 +1,7 @@
+<%- include('../partials/head') %>
+<div class="wrap"><h1>Engagements</h1>
+  <p class="muted">Agreed ScaleGate work: market entry packages, the Startup Visa route and Grant Advisory. Start from a <a href="/staff/requests">call request</a>.</p>
+  <% for (const e of list) { const s = O.STATUS[e.status]; %><a class="card" style="display:block" href="/staff/engagements/<%= e.ref %>"><div class="row between"><div><b><%= e.person_name || e.company %></b> <span class="muted small">· <%= e.ref %> · <%= e.offer_name %><%= e.with_visa ? ' + Visa route' : '' %><%= e.company ? ' · ' + e.company : '' %></span></div><span class="badge <%= s[1] %>"><%= s[0] %></span></div></a><% } %>
+  <% if (!list.length) { %><p class="muted">No engagements yet.</p><% } %>
+</div>
+<%- include('../partials/foot') %>

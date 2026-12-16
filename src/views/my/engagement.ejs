@@ -1,0 +1,51 @@
+<%- include('../partials/head') %>
+<% const eur = (n) => '€' + full(n); const s = O.STATUS[e.status]; %>
+<div class="wrap">
+  <p class="small"><a href="/my/engagements">← Your ScaleGate work</a></p>
+  <div class="row between"><h1 style="margin:0"><%= e.offer_name %><%= e.with_visa ? ' + Startup Visa route' : '' %></h1><span class="badge <%= s[1] %>"><%= s[0] %></span></div>
+  <p class="muted"><%= e.ref %><%= e.company ? ' · ' + e.company : '' %><%= e.started_on ? ' · started ' + date(e.started_on) : '' %><%= e.term_months ? ' · ' + e.term_months + ' months' : '' %></p>
+
+  <div class="card small">
+    <b>Agreed terms</b>
+    <p class="muted" style="margin:6px 0 0">
+      <% if (e.sprint_fee > 0) { %>Market Entry Sprint <%= eur(e.sprint_fee) %> in month 1. <% } %>
+      <% if (e.monthly_fee !== null) { %><%= eur(e.monthly_fee) %> a month. <% } %>
+      <% if (e.success_pct) { %>Success fee <%= full(e.success_pct) %>%<%= e.success_cap ? ', capped at ' + eur(e.success_cap) + ' per award' : '' %>. <% } %>
+      Prices exclude VAT.</p>
+    <% if (e.terms_note) { %><p class="muted" style="margin:6px 0 0;white-space:pre-wrap"><%= e.terms_note %></p><% } %>
+  </div>
+
+  <% const groups = [['sprint', 'Market Entry Sprint: your documents'], ['visa', 'Startup Visa route']]; %>
+  <% for (const [k, label] of groups) { const its = d.items.filter((i) => i.group_key === k); if (!its.length) continue; %>
+    <div class="card"><h3 style="margin-top:0"><%= label %></h3>
+      <% for (const i of its) { %><div class="row" style="margin:6px 0"><span class="badge <%= i.done_at ? 'green' : 'muted' %>"><%= i.done_at ? 'Done ' + date(i.done_at) : 'To do' %></span> <span><%= i.label %></span></div><% } %>
+      <% if (k === 'sprint') { %><p class="small muted" style="margin:8px 0 0">You keep every document, even if you stop here.</p><% } %>
+    </div>
+  <% } %>
+
+  <% if (d.stats) { const st = d.stats; %>
+    <div class="card"><h3 style="margin-top:0">Buyer meetings</h3>
+      <p class="muted">Your package: <b><%= st.min %> to <%= st.max %></b> qualified meetings every month. A qualified meeting is a call of at least <%= O.QUALIFIED_MINUTES %> minutes with a decision maker at a buyer, distributor or importer that fits your profile, with you in it. So far: <b><%= st.qualified %></b>. This month: <b><%= st.thisMonth %></b>.</p>
+      <% if (st.owed > 0) { %><div class="notice warn">Our guarantee: we are <%= st.owed %> qualified meeting<%= st.owed === 1 ? '' : 's' %> short of the minimum so far, and we keep working at no extra cost until we reach it.</div><% } %>
+      <% if (st.months.length) { %><table class="tablein"><tr><th>Month</th><th>Qualified</th><th>Minimum</th></tr>
+        <% for (const m of st.months) { %><tr><td><%= m.key %></td><td><%= m.qualified %></td><td><%= st.min %> <%= m.current ? '(this month)' : m.met ? '✓' : '' %></td></tr><% } %></table><% } %>
+      <% if (d.meetings.length) { %><h4>Meetings that count</h4><% for (const m of d.meetings) { %><div class="small" style="margin:4px 0"><%= date(m.held_on) %> · <b><%= m.buyer %></b> · <%= m.minutes %> min</div><% } %><% } %>
+    </div>
+  <% } %>
+
+  <% if (d.files.length) { %>
+    <div class="card"><h3 style="margin-top:0">Grant files</h3>
+      <p class="muted small">Five steps, from the first scan to the funder's last question. You keep the decisions only you can make: which funding to pursue, the facts and data, signatures and partner choices.</p>
+      <% for (const f of d.files) { const fs = O.FILE_STATUS[f.status]; const idx = O.GRANT_STEPS.findIndex((x) => x[0] === f.step); %>
+        <div class="card small" style="margin:10px 0 0">
+          <div class="row between"><div><b><%= f.name %></b> <span class="muted"><%= f.funder ? '· ' + f.funder : '' %><%= f.closes_on ? ' · closes ' + date(f.closes_on) : '' %></span></div><span class="badge <%= fs[1] %>"><%= fs[0] %></span></div>
+          <div class="row" style="margin-top:8px"><% O.GRANT_STEPS.forEach((st, i) => { %><span class="badge <%= i < idx ? 'green' : i === idx ? 'amber' : 'muted' %>"><%= st[1] %></span><% }) %>
+            <span class="badge <%= f.decision === 'go' ? 'green' : f.decision === 'no_go' ? 'red' : 'muted' %>"><%= f.decision === 'go' ? 'Go' : f.decision === 'no_go' ? 'No-go' : 'Go or no-go pending' %></span></div>
+          <% if (f.amount_requested) { %><p class="muted" style="margin:6px 0 0">Requested <%= eur(f.amount_requested) %><%= f.status === 'awarded' ? ' · awarded ' + eur(f.amount_awarded) : '' %></p><% } %>
+        </div>
+      <% } %>
+    </div>
+  <% } %>
+  <p class="small muted">Questions? Write to your ScaleGate contact, or use <a href="/my/questions">Ask</a>. ScaleGate does not give legal or tax advice.</p>
+</div>
+<%- include('../partials/foot') %>

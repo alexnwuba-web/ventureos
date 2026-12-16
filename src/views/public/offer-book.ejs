@@ -1,0 +1,28 @@
+<%- include('../partials/head') %>
+<div class="wrap narrow">
+  <p class="eyebrow">ScaleGate · Book a call</p>
+  <h1>Tell us where your company is today</h1>
+  <p class="lead">We will discuss the priority, the right pathway and the scope of work. Bring your company stage and the funding or market you have in mind. In the fit check we see whether you qualify; if so, we send you all the details.</p>
+  <% if (done) { %><div class="notice ok">Thank you. Your reference is <%= done %>. We have emailed you and the team will come back to you.</div><% } %>
+  <% if (error) { %><div class="notice err"><%= error %></div><% } %>
+  <form class="card" method="post" action="/offers/book">
+    <input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+    <div class="grid g2">
+      <div class="field"><label class="lbl">Name</label><input type="text" name="name" value="<%= b.name || '' %>" maxlength="120" required></div>
+      <div class="field"><label class="lbl">Email</label><input type="email" name="email" value="<%= b.email || '' %>" maxlength="200" required></div>
+      <div class="field"><label class="lbl">Phone or WhatsApp</label><input type="text" name="phone" value="<%= b.phone || '' %>" maxlength="40"></div>
+      <div class="field"><label class="lbl">Company</label><input type="text" name="company" value="<%= b.company || '' %>" maxlength="160"></div>
+      <div class="field"><label class="lbl">Country</label><input type="text" name="country" value="<%= b.country || '' %>" maxlength="80"></div>
+      <div class="field"><label class="lbl">Company stage</label><select name="stage"><option value="">Choose</option><% for (const s of O.STAGES) { %><option <%= b.stage === s ? 'selected' : '' %>><%= s %></option><% } %></select></div>
+    </div>
+    <div class="grid g2">
+      <div class="field"><label class="lbl">What is it about?</label><select name="track"><% for (const [k, v] of Object.entries(O.TRACKS)) { %><option value="<%= k %>" <%= b.track === k ? 'selected' : '' %>><%= v %></option><% } %></select></div>
+      <div class="field"><label class="lbl">The package or tier you have in mind</label><select name="offer_code"><option value="">Not sure yet</option><% for (const o of offers.filter((x) => x.kind !== 'sprint')) { %><option value="<%= o.code %>" <%= b.offer_code === o.code ? 'selected' : '' %>><%= o.name %></option><% } %></select></div>
+    </div>
+    <div class="field"><label class="lbl">The priority to address: your product and goals in Europe, or the funding you have in mind</label><textarea name="priority" maxlength="3000" required><%= b.priority || '' %></textarea></div>
+    <label class="checkline"><input type="checkbox" name="consent"><span>I agree that ScaleGate may contact me about this request.</span></label>
+    <button class="btn gold" type="submit">Send</button>
+  </form>
+  <p class="small muted">Asking for a call does not create a service agreement; work starts only once scope and terms are agreed in writing.</p>
+</div>
+<%- include('../partials/foot') %>
