@@ -1,35 +1,34 @@
 <%- include('../partials/head') %>
-<% const eur = (n) => '€' + full(n); %>
 <div class="wrap">
-  <p class="eyebrow">ScaleGate · The Hague and Lagos · Build. Enter. Scale.</p>
-  <h1>What ScaleGate does with you, and what it costs</h1>
-  <p class="lead">ScaleGate is an impact accelerator in The Hague with its African hub in Lagos. We open the door to Europe and walk through it with you, and we run the funding process around you so every hour you spend goes on decisions. Prices are in euro and exclude VAT.</p>
-  <div class="row" style="margin:6px 0 22px"><a class="btn gold" href="/offers/book">Book a call</a><a class="btn ghost" href="#europe">Into Europe</a><a class="btn ghost" href="#visa">Startup Visa</a><a class="btn ghost" href="#grants">Grant Advisory</a></div>
+  <p class="eyebrow">ScaleGate · The Hague and Lagos · For African companies going into Europe</p>
+  <h1>Take your company into Europe, with a team beside you</h1>
+  <p class="lead">ScaleGate is an impact accelerator in The Hague with its African hub in Lagos. We open the door to Europe and walk through it with you, and we run the funding process around you so every hour you spend goes on decisions.</p>
+  <div class="notice">Start by telling us what you are looking for. Choose the services that interest you and, once you do, we show you the charges for exactly those services. There is no commitment.</div>
+  <div class="row" style="margin:6px 0 22px"><a class="btn gold" href="/offers/book">Tell us what you need</a><a class="btn ghost" href="#europe">Market entry</a><a class="btn ghost" href="#visa">Startup Visa</a><a class="btn ghost" href="#grants">Grant Advisory</a><a class="btn ghost" href="/services">Setting up in Africa</a></div>
 
   <div class="flow" style="margin-bottom:34px">
-    <div><b>First talk</b><p>You tell us about your product and your goals.</p></div>
+    <div><b>Tell us</b><p>Choose the services you are interested in and tell us your goals.</p></div>
+    <div><b>See the charges</b><p>We show you the charges for the services you chose.</p></div>
     <div><b>We check the fit</b><p>We look closer at your product and market, and agree together whether we fit.</p></div>
-    <div><b>Scope</b><p>The pathway, the tier or project, responsibilities, schedule and terms, in writing.</p></div>
-    <div><b>Begin</b><p>We set up the mandate and start the agreed work, with a page here to follow it.</p></div>
+    <div><b>Scope and begin</b><p>We agree the pathway, scope and terms in writing, then start the work.</p></div>
   </div>
 
   <h2 id="europe">Into Europe: market entry</h2>
   <p class="muted">For African companies with a product ready for European buyers. We sell with you: we are in the room when you meet European buyers, in English, French, Spanish, Portuguese, Italian, Romanian, Czech and Slovak.</p>
   <% if (sprint) { %>
   <div class="card">
-    <div class="row between"><h3 style="margin:0"><%= sprint.name %></h3><div><b style="font-size:22px"><%= eur(sprint.price) %></b> <span class="muted small">once · <%= sprint.tagline.toLowerCase() %></span></div></div>
+    <h3 style="margin:0 0 6px"><%= sprint.name %> <span class="muted small">· month 1, before any package</span></h3>
     <p class="muted">Before we can open doors in Europe, a few things must be ready. In your first month we prepare them with you. These are the documents we then work with:</p>
     <ul><% for (const i of sprint.includes) { %><li><%= i %></li><% } %></ul>
     <p class="small muted" style="margin:0"><%= sprint.closing %></p>
   </div>
   <% } %>
-  <p class="muted">After the sprint, a six-month package at a fixed monthly price, renewable for another six. Billed monthly in advance. The lower number of meetings is our minimum; the higher one is our aim.</p>
+  <p class="muted">After the sprint, a six-month package at a fixed monthly price, renewable for another six. The lower number of meetings is our minimum; the higher one is our aim.</p>
   <div class="grid g3">
     <% for (const o of packages) { %>
       <div class="card" style="<%= o.most_chosen ? 'border-color:var(--brass,#c49a3c)' : '' %>">
         <div class="row between"><h3 style="margin:0"><%= o.name %></h3><% if (o.most_chosen) { %><span class="badge kind">Most chosen</span><% } %></div>
-        <p style="margin:8px 0 0"><b style="font-size:26px"><%= eur(o.price) %></b> <span class="muted">a month</span></p>
-        <p class="muted small" style="margin:0 0 10px"><%= o.tagline %></p>
+        <p class="muted small" style="margin:6px 0 10px"><%= o.tagline %></p>
         <p style="margin:0 0 8px"><b><%= o.meetings_min %> to <%= o.meetings_max %> buyer meetings</b><br><span class="muted small">qualified, every month</span></p>
         <ul class="small" style="padding-left:18px;margin:0 0 8px"><% for (const i of o.includes) { %><li><%= i %></li><% } %><li><%= o.grants_min === o.grants_max ? o.grants_min + ' grant application' + (o.grants_min === 1 ? '' : 's') : o.grants_min + ' to ' + o.grants_max + ' grant applications' %> in your 6 months</li></ul>
       </div>
@@ -37,13 +36,9 @@
   </div>
   <div class="grid g2">
     <div class="card small"><b>What counts as a qualified meeting</b><p class="muted" style="margin:6px 0 0">A call of at least <%= O.QUALIFIED_MINUTES %> minutes with a decision maker at a buyer, distributor or importer that fits your profile, with you in it.</p></div>
-    <div class="card small"><b>Grants</b><p class="muted" style="margin:6px 0 0">We find the calls that fit and write the application with you, where your company applies alone. Large proposals with many partners are quoted on request (see Grant Project below).</p></div>
-    <div class="card small"><b>Investor introductions</b><p class="muted" style="margin:6px 0 0">Warm introductions to investors that match your stage and sector. Introductions, not guaranteed meetings or investment.</p></div>
+    <div class="card small"><b>Our guarantee</b><p class="muted" style="margin:6px 0 0">If we don't reach the minimum number of buyer meetings in your package, we keep working at no extra cost until we do.</p></div>
+    <div class="card small"><b>Grants and investors</b><p class="muted" style="margin:6px 0 0">We find the calls that fit and write the application with you. Warm introductions to investors that match your stage and sector: introductions, not guaranteed meetings or investment.</p></div>
     <div class="card small"><b>Your base in Europe</b><p class="muted" style="margin:6px 0 0">Free help to open a Dutch company. You pay only notary and accountant fees.</p></div>
-  </div>
-  <div class="grid g2">
-    <div class="card"><span class="eyebrow">Our guarantee</span><p style="margin:4px 0 0">If we don't reach the minimum number of buyer meetings in your package, we keep working at no extra cost until we do.</p></div>
-    <div class="card"><span class="eyebrow">Shared success</span><p style="margin:4px 0 0">We earn more only when you do: <%= packages[0] ? full(packages[0].success_pct) : '10' %>% of the grants we win with you and of the first-year revenue from deals we bring.</p></div>
   </div>
 
   <% if (visa) { %>
@@ -55,10 +50,9 @@
     <div class="card small"><b>The Dutch rules</b><p class="muted" style="margin:6px 0 0">Then the visa itself: the immigration service (IND) decides, after advice from RVO on innovation, and you must meet all its conditions.</p></div>
   </div>
   <div class="card">
-    <div class="row between"><h3 style="margin:0">For 12 months, we are there when you need us</h3><div><b style="font-size:22px">from <%= eur(visa.price) %></b> <span class="muted">a month</span></div></div>
+    <h3 style="margin:0 0 6px">For 12 months, we are there when you need us</h3>
     <ul><% for (const i of visa.includes) { %><li><%= i %></li><% } %></ul>
-    <p class="small muted">The route starts without the sprint. <%= visa.closing %></p>
-    <p class="small muted" style="margin:0"><b>Not part of the route:</b> booked buyer meetings and meeting support, grants, consortia and research, fairs, events and investor introductions (those are in the packages above). Not part of our service: finding or arranging housing, tax and legal advice, and government, notary and accountant fees.</p>
+    <p class="small muted" style="margin:0"><b>Not part of the route:</b> booked buyer meetings, grants and consortia, fairs, events and investor introductions (those are in the market entry packages, which can be added). Not part of our service: finding or arranging housing, tax and legal advice, and government, notary and accountant fees.</p>
   </div>
   <% } %>
 
@@ -69,42 +63,29 @@
     <div class="card"><h3 style="margin-top:0">You own the decisions</h3><ul class="small" style="padding-left:18px;margin:0"><% for (const [h, b] of O.OWNERSHIP.founder) { %><li><b><%= h %>.</b> <%= b %></li><% } %></ul></div>
   </div>
   <div class="flow" style="margin:6px 0 24px"><% O.GRANT_STEPS.forEach((s, i) => { %><div><b><%= String(i + 1).padStart(2, '0') %> <%= s[1] %></b><p><%= s[2] %></p></div><% }) %></div>
-
   <h3>Choose by how much we write</h3>
-  <p class="muted">Start with mapping only, or let us co-write or lead. The more we take on, the lower the success fee.</p>
+  <p class="muted">Start with mapping only, or let us co-write or lead. Choose what interests you on the next page and we show the charges.</p>
   <div class="grid g3">
     <% for (const o of grants) { %>
       <div class="card" style="<%= o.recommended ? 'border-color:var(--brass,#c49a3c)' : '' %>">
         <div class="row between"><h3 style="margin:0"><%= o.name %></h3><% if (o.recommended) { %><span class="badge kind">Recommended</span><% } %></div>
-        <p style="margin:8px 0 0"><b style="font-size:26px"><%= eur(o.price) %></b> <span class="muted">a month</span></p>
-        <p class="muted small" style="margin:0 0 10px"><%= o.tagline %></p>
-        <ul class="small" style="padding-left:18px;margin:0 0 10px"><% for (const i of o.includes) { %><li><%= i %></li><% } %></ul>
-        <p class="small" style="margin:0"><b><%= o.success_pct ? 'Success fee ' + full(o.success_pct) + '%' : 'No success fee' %></b><% if (o.success_cap) { %> · fee cap <%= eur(o.success_cap) %> per award<% } %></p>
+        <p class="muted small" style="margin:6px 0 10px"><%= o.tagline %></p>
+        <ul class="small" style="padding-left:18px;margin:0"><% for (const i of o.includes) { %><li><%= i %></li><% } %></ul>
       </div>
     <% } %>
   </div>
   <% if (project) { %>
   <div class="card">
-    <div class="row between"><h3 style="margin:0"><%= project.name %>: one large file, led end to end</h3><div><b style="font-size:22px"><%= eur(project.setup_fee) %> setup</b> <span class="muted">+ <%= full(project.success_pct) %>% success fee · cap <%= eur(project.success_cap) %></span></div></div>
+    <h3 style="margin:0 0 6px"><%= project.name %>: one large file, led end to end</h3>
     <p class="muted">Grant Lead is ongoing monthly capacity. Grant Project is one named large file, such as Horizon or EIC, with the full consortium.</p>
-    <ul class="small" style="padding-left:18px"><% for (const i of project.includes) { %><li><%= i %></li><% } %></ul>
-    <p class="small muted" style="margin:0">Setup is invoiced 50% on signature and 50% when the submission pack is ready. Under a Grant Lead contract of 6 months or more, one Grant Project is included with no setup; the <%= full(project.success_pct) %>% fee and the <%= eur(project.success_cap) %> cap still apply. Under 6 months the full setup applies. Never Lead and Project fees on one award.</p>
+    <ul class="small" style="padding-left:18px;margin:0"><% for (const i of project.includes) { %><li><%= i %></li><% } %></ul>
   </div>
   <% } %>
-  <div class="card small">
-    <b>How success fees work</b>
-    <ul style="padding-left:18px;margin:6px 0 0">
-      <li>Only on cash grants that ScaleGate worked on under the mandate.</li>
-      <li>Agreed in writing and capped per award. The caps limit our fee, not the grant.</li>
-      <li>Tax credits, in-kind support and awards not attributable to our work are excluded.</li>
-      <li>The retainer or Grant Project setup is invoiced separately. The success fee falls due on receipt of the grant funds.</li>
-    </ul>
-  </div>
 
   <div class="card row between" style="margin-top:26px">
-    <div style="max-width:700px"><h3 style="margin:0 0 4px">Tell us where your company is today</h3><p class="small muted" style="margin:0">Bring your company stage and the funding or market you have in mind. We will review the fit and propose a package, a tier or a Grant Project.</p></div>
-    <a class="btn gold" href="/offers/book">Book a call</a>
+    <div style="max-width:700px"><h3 style="margin:0 0 4px">Tell us what you are looking for</h3><p class="small muted" style="margin:0">Choose the services that interest you and tell us your goals. We will show you the charges for those services and come back to agree the right pathway and scope.</p></div>
+    <a class="btn gold" href="/offers/book">Tell us what you need</a>
   </div>
-  <p class="small muted">Grant Advisory terms are for discussion and are confirmed in writing when the work is scoped. ScaleGate is not a visa or immigration agency and does not guarantee positive RVO advice, an IND residence permit, a grant award or an investment. ScaleGate does not give legal or tax advice. Prices exclude VAT, which is added where required.</p>
+  <p class="small muted">ScaleGate is not a visa or immigration agency and does not guarantee positive RVO advice, an IND residence permit, a grant award or an investment. ScaleGate does not give legal or tax advice.</p>
 </div>
 <%- include('../partials/foot') %>

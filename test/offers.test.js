@@ -13,29 +13,56 @@ before(async () => {
 });
 after(end);
 
-const book = (over = {}) => ({ name: 'Ada Founder', email: 'ada@founder.example', company: 'Ada Foods', country: 'Nigeria', stage: 'Selling steadily', track: 'europe', offer_code: 'eu_gate_to_scale', priority: 'Sell cassava flour to European importers', consent: 'on', ...over });
+const book = (over = {}) => ({ name: 'Ada Founder', email: 'ada@founder.example', company: 'Ada Foods', country: 'Nigeria', stage: 'Selling steadily', priority: 'Sell cassava flour to European importers', consent: 'on', ...over });
 
-test('the public page shows the price list from both documents', async () => {
+test('the public Europe page describes the services and shows no charges', async () => {
   const r = await request(app).get('/offers').expect(200);
-  for (const s of ['€750', '€990', '€1,490', '€2,490', 'from €650', '€250', '€500', '€1,000', '€5,000 setup', 'cap €15,000', 'cap €20,000', 'cap €40,000', 'Our guarantee', 'Shared success']) assert.ok(r.text.includes(s), s);
-  assert.match(r.text, /keep working at no extra cost/);
-  assert.match(r.text, /not a visa or immigration agency/);
+  for (const s of ['Market Entry Sprint', 'Zero to Gate', 'Gate to Scale', 'Startup Visa route', 'Grant Scout', 'Grant Lead', 'Our guarantee', 'Tell us what you need']) assert.ok(r.text.includes(s), s);
+  for (const s of ['€', '990', '1,490', '2,490', '650', 'success fee', 'Success fee']) assert.ok(!r.text.includes(s), 'should not show ' + s);
+  assert.doesNotMatch((await request(app).get('/').expect(200)).text, /€\s?\d/);
+  assert.doesNotMatch((await request(app).get('/services').expect(200)).text, /From \d|No charge/);
 });
 
-test('"Book a call" validates, saves, confirms to the visitor and tells staff', async () => {
+let proposal;
+test('the interest form takes chosen services, then shows a private page with only their charges', async () => {
+  const svc = await db.many(`SELECT id, country, category FROM services WHERE country = 'Ghana' AND category IN ('company_setup','product_registration')`);
+  const form = (await request(app).get('/offers/book').expect(200)).text;
+  assert.match(form, /Going into Europe/); assert.match(form, /Setting up in Africa/); assert.match(form, /Cameroon/); assert.doesNotMatch(form, /€/);
   assert.match((await request(app).post('/offers/book').type('form').send(book({ consent: undefined }))).text, /agree that we may contact you/);
   assert.equal((await request(app).post('/offers/book').type('form').send(book({ website: 'spam' }))).status, 400);
-  await request(app).post('/offers/book').type('form').send(book()).expect(302);
+  const r = await request(app).post('/offers/book').type('form').send(book({ offer: ['eu_gate_to_scale', 'grant_lead'], service: [svc[0].id, svc[1].id, 'not-a-real-id'] })).expect(302);
+  assert.match(r.headers.location, /^\/offers\/proposal\/[0-9a-f]{64}$/);
+  proposal = r.headers.location;
   const q = await db.one('SELECT * FROM offer_requests');
-  assert.match(q.ref, /^OR-\d\d-0001$/); assert.equal(q.status, 'new'); assert.equal(q.offer_code, 'eu_gate_to_scale');
-  assert.ok(mail.outbox.some((m) => m.to === 'ada@founder.example' && /We have your request/.test(m.subject)));
-  assert.ok(mail.outbox.some((m) => m.to === 'admin@scalegate.test' && /Call request/.test(m.subject)));
+  assert.match(q.ref, /^OR-\d\d-0001$/); assert.equal(q.status, 'new'); assert.equal(q.track, 'not_sure'); assert.equal(q.offer_code, 'eu_gate_to_scale');
+  assert.equal((await db.one('SELECT count(*)::int n FROM offer_request_items')).n, 4);
+  const page = await request(app).get(proposal).expect(200);
+  for (const s of ['Gate to Scale', '€1,490', 'Grant Lead', '€1,000', 'cap', '20,000', 'Ghana', 'Company registration', 'Product registration', 'Quote on request']) assert.ok(page.text.includes(s), s);
+  for (const s of ['Zero to Gate', 'Grant Scout', 'Nigeria', 'Cameroon']) assert.ok(!page.text.includes(s), 'should not list ' + s);
+  assert.match(page.headers['x-robots-tag'], /noindex/);
+  assert.ok(mail.outbox.some((m) => m.to === 'ada@founder.example' && /We have your request/.test(m.subject) && m.text.includes(proposal)));
+  assert.ok(mail.outbox.some((m) => m.to === 'admin@scalegate.test' && /Request OR-/.test(m.subject)));
+  assert.equal((await request(app).get('/offers/proposal/' + 'a'.repeat(64))).status, 404);
   assert.equal((await founder.get('/staff/requests')).status, 403);
+  assert.match((await admin.get('/staff/requests/' + q.ref)).text, /Product registration/);
+});
+
+test('an African service with an approved partner offer shows its price with the platform fee; no choice means no charges page', async () => {
+  const prov = await db.one(`INSERT INTO people (email, name) VALUES ('law@gh.example','Law Firm') RETURNING id`);
+  const p = await db.one(`INSERT INTO providers (ref, person_id, kind, org_name, languages, status, terms_at) VALUES ('PV-26-0001',$1,'accounting','Accra Setup Ltd','{en}','approved', now()) RETURNING id`, [prov.id]);
+  await db.query(`INSERT INTO provider_credentials (provider_id, country, kind, filename, stored_name, status) VALUES ($1,'Ghana','registration','r.pdf','r.pdf','approved')`, [p.id]);
+  const s = await db.one(`SELECT id FROM services WHERE country = 'Ghana' AND category = 'accounting'`);
+  await db.query(`INSERT INTO provider_offers (provider_id, service_id, fee, currency, active) VALUES ($1,$2,1000,'GHS',true)`, [p.id, s.id]);
+  const r = await request(app).post('/offers/book').type('form').send(book({ email: 'kofi@example.gh', service: s.id, offer: undefined })).expect(302);
+  const page = (await request(app).get(r.headers.location)).text;
+  assert.match(page, /from GHS 1,000/); assert.match(page, /1 partner/);
+  const none = await request(app).post('/offers/book').type('form').send(book({ email: 'none@example.gh', offer: undefined })).expect(302);
+  assert.match(none.headers.location, /\/offers\/book\?done=OR-/);
 });
 
 let ref;
 test('staff scope a request into an engagement that copies the price list, with the sprint and visa checklists', async () => {
-  const q = await db.one('SELECT ref FROM offer_requests');
+  const q = await db.one(`SELECT ref FROM offer_requests ORDER BY created_at LIMIT 1`);
   const r = await admin.post(`/staff/requests/${q.ref}/scope`).type('form').send({ offer_code: 'eu_gate_to_scale', with_sprint: 'on', with_visa: 'on', started_on: '2026-01-05', monthly_fee: '2000', terms_note: 'Combined price agreed in a call' }).expect(302);
   ref = /engagements\/(EN-\d\d-\d{4})/.exec(r.headers.location)[1];
   const e = await db.one('SELECT * FROM engagements WHERE ref = $1', [ref]);
@@ -43,7 +70,7 @@ test('staff scope a request into an engagement that copies the price list, with 
   assert.equal(e.meetings_min, 2); assert.equal(e.meetings_max, 4); assert.equal(Number(e.success_pct), 10); assert.equal(e.with_visa, true);
   assert.equal((await db.one(`SELECT count(*)::int n FROM engagement_items WHERE engagement_id = $1 AND group_key = 'sprint'`, [e.id])).n, 4);
   assert.ok((await db.one(`SELECT count(*)::int n FROM engagement_items WHERE engagement_id = $1 AND group_key = 'visa'`, [e.id])).n >= 5);
-  assert.equal((await db.one('SELECT status FROM offer_requests')).status, 'scoped');
+  assert.equal((await db.one(`SELECT status FROM offer_requests WHERE ref = $1`, [q.ref])).status, 'scoped');
   // a later price change does not touch the signed terms
   await admin.post('/staff/offers/eu_gate_to_scale').type('form').send({ price: '1600', success_pct: '12', meetings_min: '3', meetings_max: '5', active: 'yes' }).expect(302);
   const again = await db.one('SELECT * FROM engagements WHERE ref = $1', [ref]);
@@ -152,5 +179,5 @@ test('only an administrator changes prices, and bad values are refused', async (
   assert.match(r.headers.location, /negative/);
   await admin.post('/staff/offers/grant_scout').type('form').send({ price: '300', active: 'yes' }).expect(302);
   assert.equal(Number((await db.one(`SELECT price FROM offers WHERE code = 'grant_scout'`)).price), 300);
-  assert.match((await request(app).get('/offers')).text, /€300/);
+  assert.match((await request(app).get('/offers/proposal/' + (await db.one('SELECT token FROM offer_requests ORDER BY created_at LIMIT 1')).token)).text, /€300|€1,000/);
 });

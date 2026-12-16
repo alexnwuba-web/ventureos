@@ -1,0 +1,46 @@
+<%- include('../partials/head') %>
+<% const eur = (n) => '€' + full(n); const cur = (n, c) => (c === 'EUR' ? '€' : c + ' ') + full(n); %>
+<div class="wrap">
+  <p class="eyebrow">ScaleGate · Your request <%= q.ref %></p>
+  <h1>Charges for the services you chose</h1>
+  <p class="lead">Thank you, <%= q.name %>. Here are the charges for what you selected. Nothing is agreed yet: the team will review the fit with you, and work starts only once scope and terms are agreed in writing. Keep this page's address; we have also emailed it to you.</p>
+
+  <% if (!offers.length && !services.length) { %><div class="card"><p class="muted" style="margin:0">You did not choose a specific service, so there are no charges to show yet. We will come back to you to agree the right pathway, and send you the charges once we know what fits.</p></div><% } %>
+
+  <% if (offers.length) { %><h2>Into Europe</h2>
+    <% for (const o of offers) { const month = o.price_unit === 'month'; %>
+      <div class="card">
+        <div class="row between"><h3 style="margin:0"><%= o.name %></h3>
+          <div><% if (o.price !== null) { %><b style="font-size:24px"><%= o.price_from ? 'from ' : '' %><%= eur(o.price) %></b> <span class="muted"><%= month ? 'a month' : 'once' %></span><% } else { %><b style="font-size:20px"><%= eur(o.setup_fee) %> setup</b><% } %></div></div>
+        <p class="muted small" style="margin:4px 0 8px"><%= o.tagline %></p>
+        <ul class="small" style="padding-left:18px"><% for (const i of o.includes) { %><li><%= i %></li><% } %>
+          <% if (o.kind === 'package') { %><li><b><%= o.meetings_min %> to <%= o.meetings_max %> qualified buyer meetings every month</b>, <%= o.grants_min === o.grants_max ? o.grants_min + ' grant application' : o.grants_min + ' to ' + o.grants_max + ' grant applications' %> in your 6 months</li><% } %></ul>
+        <p class="small muted" style="margin:0">
+          <% if (o.kind === 'package') { %>Six months, renewable for another six, billed monthly in advance, after the Market Entry Sprint (<%= sprint ? eur(sprint.price) + ' once, month 1' : '' %>). Guarantee: if we don't reach the minimum number of buyer meetings, we keep working at no extra cost until we do. Shared success: <%= full(o.success_pct) %>% of the grants we win with you and of the first-year revenue from deals we bring.<% } %>
+          <% if (o.kind === 'sprint') { %>Month 1, before any package. You keep every document, even if you stop here.<% } %>
+          <% if (o.kind === 'route') { %>12 months. The route starts without the sprint; add a market entry package and we agree the combined price in a call. Government, notary and accountant fees are not included.<% } %>
+          <% if (['cowrite', 'lead'].includes(o.kind)) { %>Success fee <%= full(o.success_pct) %>% on cash grants we worked on, capped at <%= eur(o.success_cap) %> per award (the cap limits our fee, not the grant), due on receipt of the funds.<% } %>
+          <% if (o.kind === 'scout') { %>Mapping only: you write and submit. No success fee.<% } %>
+          <% if (o.kind === 'project') { %>Plus <%= full(o.success_pct) %>% success fee, capped at <%= eur(o.success_cap) %> per award. Setup is invoiced 50% on signature and 50% when the submission pack is ready. With a Grant Lead contract of 6 months or more, one Grant Project is included with no setup.<% } %>
+        </p>
+      </div>
+    <% } %>
+    <p class="small muted">Grant Advisory terms are for discussion and are confirmed in writing when the work is scoped. Prices are in euro and exclude VAT.</p>
+  <% } %>
+
+  <% if (services.length) { %><h2>Setting up in Africa</h2>
+    <p class="muted small">Each service is delivered by a vetted partner licensed in the country. The price is the partner's fee with ScaleGate's platform fee included.</p>
+    <% for (const c of PV.COUNTRIES) { const list = services.filter((s) => s.country === c); if (!list.length) continue; %>
+      <div class="card"><h3 style="margin-top:0"><%= c %></h3>
+        <% for (const s of list) { %>
+          <div class="row between" style="margin:8px 0;align-items:flex-start"><div><b><%= s.title %></b><div class="muted small"><%= s.description %></div><% if (s.deliverable) { %><div class="small"><b>You get:</b> <%= s.deliverable %></div><% } %></div>
+            <div style="text-align:right;white-space:nowrap"><% if (s.count) { %><b><%= s.from === 0 ? 'No charge' : 'from ' + cur(s.from, s.currency) %></b><div class="muted small"><%= s.count %> partner<%= s.count === 1 ? '' : 's' %></div><% } else { %><span class="badge muted">Quote on request</span><% } %></div></div>
+        <% } %>
+      </div>
+    <% } %>
+    <div class="notice"><%= PV.DISCLAIMER %> Legal systems differ by country and the requirements are confirmed by the partner lawyers.</div>
+  <% } %>
+
+  <p class="small muted">This page is a price list, not an agreement. ScaleGate is not a visa or immigration agency and does not guarantee a visa, a grant, an investment or a regulatory approval. Questions? Reply to the email we sent you.</p>
+</div>
+<%- include('../partials/foot') %>

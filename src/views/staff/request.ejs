@@ -5,6 +5,7 @@
   <p class="muted"><%= O.TRACKS[q.track] %> · <%= q.email %><%= q.phone ? ' · ' + q.phone : '' %><%= q.company ? ' · ' + q.company : '' %><%= q.country ? ' · ' + q.country : '' %><%= q.stage ? ' · ' + q.stage : '' %><%= q.offer_code ? ' · had in mind: ' + q.offer_code : '' %></p>
   <% if (error) { %><div class="notice err"><%= error %></div><% } %>
   <p class="answer" style="white-space:pre-wrap"><%= q.priority %></p>
+  <div class="card small"><b>Chose</b><% if (chosen.length) { %><ul style="margin:6px 0 0;padding-left:18px"><% for (const c of chosen) { %><li><%= c.label %> <span class="muted">· <%= c.place %></span></li><% } %></ul><p class="muted" style="margin:6px 0 0">The private charges page: <a href="<%= proposalUrl %>"><%= proposalUrl %></a></p><% } else { %><span class="muted"> no specific service; send the charges once the fit is clear.</span><% } %></div>
   <% if (engagements.length) { %><div class="notice ok">Scoped: <% for (const e of engagements) { %><a href="/staff/engagements/<%= e.ref %>"><%= e.ref %></a> <% } %></div><% } %>
 
   <form class="card" method="post" action="/staff/requests/<%= q.ref %>/review"><h3 style="margin-top:0">Fit check</h3>

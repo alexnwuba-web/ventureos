@@ -25,24 +25,44 @@ r.get('/offers', async (req, res) => {
   res.render('public/offers', { title: 'ScaleGate offers', sprint: all.find((o) => o.kind === 'sprint'), packages: all.filter((o) => o.kind === 'package'), visa: by('visa')[0], grants: all.filter((o) => ['scout', 'cowrite', 'lead'].includes(o.kind)), project: all.find((o) => o.kind === 'project'), O });
 });
 
-const bookView = async (res, status, b, error, done) => res.status(status).render('public/offer-book', { title: 'Book a call', offers: await O.list(), O, b, error, done });
+const PV = require('../domain/providers');
+const bookView = async (res, status, b, error, done) => res.status(status).render('public/offer-book', { title: 'Tell us what you need', offers: await O.list(), services: await PV.catalogue(), PV, O, b, error, done });
 r.get('/offers/book', async (req, res) => {
-  const code = t(req.query.offer, 40);
-  const o = code ? await O.byCode(code) : null;
-  await bookView(res, 200, { track: o ? o.track : t(req.query.track, 20) || 'not_sure', offer_code: o ? o.code : '' }, null, req.query.done || null);
+  const b = {};
+  if (req.query.offer) b.offer = [t(req.query.offer, 40)];
+  if (req.query.service) b.service = [t(req.query.service, 40)];
+  await bookView(res, 200, b, null, req.query.done || null);
 });
+const ids = (v) => [...new Set([].concat(v || []).map((x) => t(x, 60)).filter(Boolean))].slice(0, 80);
 r.post('/offers/book', async (req, res) => {
   const b = req.body || {};
   if (b.website) return bookView(res, 400, b, 'Could not send.', null);
-  if (!t(b.name, 120) || !/^\S+@\S+\.\S+$/.test(t(b.email, 200)) || !O.TRACKS[b.track] || t(b.priority, 3000).length < 10) return bookView(res, 400, b, 'Give your name, a valid email, what you are looking for, and the priority you want to address.', null);
+  if (!t(b.name, 120) || !/^\S+@\S+\.\S+$/.test(t(b.email, 200)) || t(b.priority, 3000).length < 10) return bookView(res, 400, b, 'Give your name, a valid email and what you want to achieve.', null);
   if (!bool(b.consent)) return bookView(res, 400, b, 'Please agree that we may contact you about this request.', null);
-  const o = b.offer_code ? await O.byCode(b.offer_code) : null;
+  const offers = (await O.list()).filter((o) => ids(b.offer).includes(o.code));
+  const services = (await PV.catalogue()).filter((s) => ids(b.service).includes(s.id));
+  const tracks = new Set([...offers.map((o) => o.track), ...(services.length ? ['africa'] : [])]);
+  const track = tracks.size === 1 ? [...tracks][0] : 'not_sure';
   const ref = await O.nextRef('offer_request_seq', 'OR');
   const q = await db.one(`INSERT INTO offer_requests (ref, name, email, phone, company, country, track, offer_code, stage, priority) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
-    [ref, t(b.name, 120), t(b.email, 200).toLowerCase(), t(b.phone, 40) || null, t(b.company, 160) || null, t(b.country, 80) || null, b.track, o ? o.code : null, O.STAGES.includes(b.stage) ? b.stage : null, t(b.priority, 3000)]);
-  await mail.send({ to: q.email, subject: `We have your request (${q.ref})`, lines: [`Dear ${q.name},`, 'Thank you. The ScaleGate team will review the fit and come back to you to agree the right pathway and scope. In the fit check we see whether you qualify; if you do, we send you all the details.', `Reference: ${q.ref}.`] });
-  for (const a of await db.many(`SELECT email FROM people WHERE staff_role IN ('admin','officer')`)) await mail.send({ to: a.email, subject: `Call request ${q.ref}: ${O.TRACKS[q.track]}`, lines: [`${q.name}${q.company ? ' (' + q.company + ')' : ''}: ${t(q.priority, 300)}`], link: { label: 'Open the request', url: `${config.baseUrl}/staff/requests/${q.ref}` } });
-  res.redirect('/offers/book?done=' + q.ref);
+    [ref, t(b.name, 120), t(b.email, 200).toLowerCase(), t(b.phone, 40) || null, t(b.company, 160) || null, t(b.country, 80) || null, track, (offers.find((o) => o.kind !== 'sprint') || {}).code || null, O.STAGES.includes(b.stage) ? b.stage : null, t(b.priority, 3000)]);
+  for (const o of offers) await db.query('INSERT INTO offer_request_items (request_id, offer_code) VALUES ($1,$2)', [q.id, o.code]);
+  for (const s of services) await db.query('INSERT INTO offer_request_items (request_id, service_id) VALUES ($1,$2)', [q.id, s.id]);
+  const chosen = offers.length + services.length > 0;
+  const url = `${config.baseUrl}/offers/proposal/${q.token}`;
+  await mail.send({ to: q.email, subject: `We have your request (${q.ref})`, lines: [`Dear ${q.name},`, chosen ? 'Thank you. The charges for the services you chose are on your private page. The ScaleGate team will review the fit and come back to you to agree the right pathway and scope.' : 'Thank you. The ScaleGate team will review the fit and come back to you to agree the right pathway and scope, and send you the charges.', `Reference: ${q.ref}.`], ...(chosen ? { link: { label: 'See the charges', url } } : {}) });
+  for (const a of await db.many(`SELECT email FROM people WHERE staff_role IN ('admin','officer')`)) await mail.send({ to: a.email, subject: `Request ${q.ref}: ${O.TRACKS[q.track]}`, lines: [`${q.name}${q.company ? ' (' + q.company + ')' : ''} chose ${offers.length + services.length} service${offers.length + services.length === 1 ? '' : 's'}: ${t(q.priority, 300)}`], link: { label: 'Open the request', url: `${config.baseUrl}/staff/requests/${q.ref}` } });
+  res.redirect(chosen ? `/offers/proposal/${q.token}` : '/offers/book?done=' + q.ref);
+});
+/** The private page with the charges for what the visitor chose. Anyone with the address can read it; nothing else is on it. */
+r.get('/offers/proposal/:token', async (req, res) => {
+  const q = await db.one('SELECT * FROM offer_requests WHERE token = $1', [t(req.params.token, 80)]);
+  if (!q) throw O.err(404, 'That page was not found.');
+  const offers = await db.many('SELECT o.* FROM offer_request_items i JOIN offers o ON o.code = i.offer_code WHERE i.request_id = $1 ORDER BY o.sort', [q.id]);
+  const picked = new Set((await db.many('SELECT service_id FROM offer_request_items WHERE request_id = $1 AND service_id IS NOT NULL', [q.id])).map((x) => x.service_id));
+  const services = (await PV.catalogue()).filter((s) => picked.has(s.id));
+  res.set('X-Robots-Tag', 'noindex');
+  res.render('public/offer-proposal', { title: 'Your charges', q, offers, services, sprint: await O.byCode('eu_sprint'), PV, O });
 });
 
 // ═══ The founder's page ═══
@@ -66,7 +86,8 @@ r.get('/staff/requests', requireStaff(...STAFF), async (req, res) => {
 r.get('/staff/requests/:ref', requireStaff(...STAFF), async (req, res) => {
   const q = await db.one('SELECT * FROM offer_requests WHERE ref = $1', [req.params.ref.toUpperCase()]);
   if (!q) throw O.err(404, 'Not found.');
-  res.render('staff/request', { title: q.ref, q, offers: (await O.list()).filter((o) => o.kind !== 'sprint'), engagements: await db.many('SELECT ref, offer_code, status FROM engagements WHERE request_id = $1', [q.id]), O, error: req.query.e || null });
+  res.render('staff/request', { title: q.ref, q, offers: (await O.list()).filter((o) => o.kind !== 'sprint'), engagements: await db.many('SELECT ref, offer_code, status FROM engagements WHERE request_id = $1', [q.id]), O,
+    chosen: await db.many(`SELECT o.name AS label, 'Europe' AS place FROM offer_request_items i JOIN offers o ON o.code = i.offer_code WHERE i.request_id = $1 UNION ALL SELECT s.title, s.country FROM offer_request_items i JOIN services s ON s.id = i.service_id WHERE i.request_id = $1`, [q.id]), proposalUrl: `${config.baseUrl}/offers/proposal/${q.token}`, error: req.query.e || null });
 });
 r.post('/staff/requests/:ref/review', requireStaff(...STAFF), async (req, res) => {
   const status = ['reviewing', 'declined', 'closed'].includes(req.body.status) ? req.body.status : 'reviewing';

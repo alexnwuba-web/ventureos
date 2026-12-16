@@ -1,12 +1,29 @@
 <%- include('../partials/head') %>
+<% const pickedO = [].concat(b.offer || []); const pickedS = [].concat(b.service || []); %>
 <div class="wrap narrow">
-  <p class="eyebrow">ScaleGate · Book a call</p>
-  <h1>Tell us where your company is today</h1>
-  <p class="lead">We will discuss the priority, the right pathway and the scope of work. Bring your company stage and the funding or market you have in mind. In the fit check we see whether you qualify; if so, we send you all the details.</p>
+  <p class="eyebrow">ScaleGate · Tell us what you need</p>
+  <h1>Which services interest you?</h1>
+  <p class="lead">Choose what you are interested in and tell us what you want to achieve. When you send this we show you the charges for the services you chose. There is no commitment, and work starts only once scope and terms are agreed in writing.</p>
   <% if (done) { %><div class="notice ok">Thank you. Your reference is <%= done %>. We have emailed you and the team will come back to you.</div><% } %>
   <% if (error) { %><div class="notice err"><%= error %></div><% } %>
   <form class="card" method="post" action="/offers/book">
     <input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+
+    <h3 style="margin-top:0">Going into Europe</h3>
+    <% for (const [label, kinds] of [['Market entry', ['sprint', 'package']], ['Startup Visa route', ['route']], ['Grant Advisory', ['scout', 'cowrite', 'lead', 'project']]]) { const list = offers.filter((o) => kinds.includes(o.kind)); %>
+      <p class="lbl" style="margin:10px 0 4px"><%= label %></p>
+      <% for (const o of list) { %><label class="checkline"><input type="checkbox" name="offer" value="<%= o.code %>" <%= pickedO.includes(o.code) ? 'checked' : '' %>><span><b><%= o.name %></b> <span class="muted small"><%= o.tagline %></span></span></label><% } %>
+    <% } %>
+
+    <h3>Setting up in Africa</h3>
+    <p class="muted small">Services are defined for each country and delivered by vetted partners.</p>
+    <% for (const c of PV.COUNTRIES) { const list = services.filter((s) => s.country === c); const open = list.some((s) => pickedS.includes(s.id)); %>
+      <details <%= open ? 'open' : '' %> style="margin:6px 0"><summary><b><%= c %></b></summary>
+        <% for (const s of list) { %><label class="checkline"><input type="checkbox" name="service" value="<%= s.id %>" <%= pickedS.includes(s.id) ? 'checked' : '' %>><span><%= s.title %> <span class="muted small"><%= s.description %></span></span></label><% } %>
+      </details>
+    <% } %>
+
+    <h3>About you</h3>
     <div class="grid g2">
       <div class="field"><label class="lbl">Name</label><input type="text" name="name" value="<%= b.name || '' %>" maxlength="120" required></div>
       <div class="field"><label class="lbl">Email</label><input type="email" name="email" value="<%= b.email || '' %>" maxlength="200" required></div>
@@ -15,14 +32,10 @@
       <div class="field"><label class="lbl">Country</label><input type="text" name="country" value="<%= b.country || '' %>" maxlength="80"></div>
       <div class="field"><label class="lbl">Company stage</label><select name="stage"><option value="">Choose</option><% for (const s of O.STAGES) { %><option <%= b.stage === s ? 'selected' : '' %>><%= s %></option><% } %></select></div>
     </div>
-    <div class="grid g2">
-      <div class="field"><label class="lbl">What is it about?</label><select name="track"><% for (const [k, v] of Object.entries(O.TRACKS)) { %><option value="<%= k %>" <%= b.track === k ? 'selected' : '' %>><%= v %></option><% } %></select></div>
-      <div class="field"><label class="lbl">The package or tier you have in mind</label><select name="offer_code"><option value="">Not sure yet</option><% for (const o of offers.filter((x) => x.kind !== 'sprint')) { %><option value="<%= o.code %>" <%= b.offer_code === o.code ? 'selected' : '' %>><%= o.name %></option><% } %></select></div>
-    </div>
-    <div class="field"><label class="lbl">The priority to address: your product and goals in Europe, or the funding you have in mind</label><textarea name="priority" maxlength="3000" required><%= b.priority || '' %></textarea></div>
+    <div class="field"><label class="lbl">What you want to achieve: your product and goals, or the funding or market you have in mind</label><textarea name="priority" maxlength="3000" required><%= b.priority || '' %></textarea></div>
     <label class="checkline"><input type="checkbox" name="consent"><span>I agree that ScaleGate may contact me about this request.</span></label>
-    <button class="btn gold" type="submit">Send</button>
+    <button class="btn gold" type="submit">Send and see the charges</button>
   </form>
-  <p class="small muted">Asking for a call does not create a service agreement; work starts only once scope and terms are agreed in writing.</p>
+  <p class="small muted">Not sure which service fits? Leave the choices empty and tell us your goals: we will come back to you.</p>
 </div>
 <%- include('../partials/foot') %>
