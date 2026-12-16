@@ -74,13 +74,62 @@ test('nothing is read back into MemberGate: there is no feed, and a member\'s pa
   assert.equal(cols.length, 0);
 });
 
-test('a support view from Oxi Admin can never open a member\'s VentureOS', async () => {
+const SV = (over = {}) => ({ id: crypto.randomUUID(), mode: 'assist', until: new Date(Date.now() + 3e5).toISOString(), by: 'Support Agent', reason: 'helping with an application', admin: 'https://admin.oxi-group.com/admin/support-view/abc', ...over });
+
+test('an Oxi admin\'s support view shows a member\'s VentureOS read-only, with the bar, and changes nothing', async () => {
+  const acc = crypto.randomUUID();
+  // Not opened for a member who has not used VentureOS: nothing is created.
+  const none = await enter(request.agent(app), claims({ sub: acc, email: 'nobody@example.ng', sv: SV() })).expect(404);
+  assert.match(none.text, /not used VentureOS yet/);
+  assert.equal(await db.one('SELECT count(*)::int AS n FROM people WHERE email = $1', ['nobody@example.ng']).then((x) => x.n), 0);
+
+  // A member who has applied.
+  await enter(request.agent(app), claims({ sub: acc, email: 'seen@example.ng', name: 'Seen Founder' })).expect(302);
+  const member = await db.one('SELECT * FROM people WHERE membergate_id = $1', [acc]);
+  const v = await db.one(`INSERT INTO ventures (owner_id, name, pillar) VALUES ($1,'Seen Looms','make') RETURNING *`, [member.id]);
+  const app1 = await db.one(`INSERT INTO applications (ref, venture_id, applicant_id, kinds, status) VALUES ('VOS-T-SEEN',$1,$2,'{equity}','submitted') RETURNING *`, [v.id, member.id]);
+
   const a = request.agent(app);
-  const sv = { id: crypto.randomUUID(), mode: 'view', until: new Date(Date.now() + 3e5).toISOString(), by: 'admin@oxi.test', reason: 'checking', admin: 'x' };
-  const r = await enter(a, claims({ sub: crypto.randomUUID(), email: 'private@example.ng', sv })).expect(403);
-  assert.match(r.text, /private to the member/);
-  assert.equal(await db.one('SELECT count(*)::int AS n FROM people WHERE email = $1', ['private@example.ng']).then((x) => x.n), 0);
-  await a.get('/my').expect(302);
+  const r = await enter(a, claims({ sub: acc, email: 'seen@example.ng', sv: SV({ mode: 'assist' }) }), `/my/a/${app1.ref}`).expect(302);
+  assert.equal(r.headers.location, `/my/a/${app1.ref}`);
+  const page = await a.get(`/my/a/${app1.ref}`).expect(200);
+  assert.match(page.text, /Seen Looms/); assert.match(page.text, /\/support-view\/banner\.js/, 'the red bar is on the page');
+  const st = (await a.get('/support-view/state').expect(200)).body;
+  assert.equal(st.active, true); assert.equal(st.mode, 'view', 'always read-only, even if assist was asked for');
+  assert.equal(st.person.email, 'seen@example.ng');
+  // Every change is refused, and nothing is saved.
+  const before = await db.one('SELECT status, updated_at FROM applications WHERE id = $1', [app1.id]);
+  const w = await a.post(`/my/a/${app1.ref}/withdraw`).type('form').send({}).expect(403);
+  assert.match(w.text, /read-only support view/);
+  await a.post('/my/profile').type('form').send({ name: 'Changed' }).expect(403);
+  assert.equal((await db.one('SELECT status FROM applications WHERE id = $1', [app1.id])).status, before.status);
+  assert.equal((await db.one('SELECT name FROM people WHERE id = $1', [member.id])).name, 'Seen Founder');
+  // No staff pages in a support view.
+  await a.get('/staff').expect(403);
+});
+
+test('a support view is refused once it has expired, and cannot be a hand-off target for staff pages', async () => {
+  const old = SV({ until: new Date(Date.now() - 1000).toISOString() });
+  const r = await enter(request.agent(app), claims({ sub: ACC, sv: old })).expect(400);
+  assert.match(r.text, /support view has ended/i);
+  const a = request.agent(app);
+  const t = await enter(a, claims({ sub: ACC, sv: SV() }), '/staff').expect(302);
+  assert.equal(t.headers.location, '/my');
+});
+
+test('ending the support view signs the view out everywhere and goes back to Oxi Admin, leaving the admin\'s own sign-in alone', async () => {
+  const calls = [];
+  const orig = global.fetch;
+  global.fetch = async (url, o) => { calls.push([String(url), o && o.method]); return { ok: true, json: async () => ({ live: [FAM], ok: true }) }; };
+  try {
+    const a = request.agent(app);
+    await enter(a, claims({ sub: ACC, sv: SV() })).expect(302);
+    const st = (await a.get('/support-view/state')).body;
+    const e = await a.post('/support-view/end').type('form').send({ token: st.token }).expect(302);
+    assert.match(e.headers.location, /^https:\/\/admin\.oxi-group\.com\/admin\/support-view\/abc\?ended=1$/);
+    assert.ok(calls.some(([u, m]) => /\/api\/modules\/v1\/signout$/.test(u) && m === 'POST'));
+    assert.equal((await a.get('/support-view/state')).body.active, false);
+  } finally { global.fetch = orig; }
 });
 
 test('signing out of VentureOS ends the MemberGate sign-in and returns to the group', async () => {

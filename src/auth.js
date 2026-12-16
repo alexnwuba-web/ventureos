@@ -107,24 +107,34 @@ async function endSession(req, res) {
     }
   }
   res.clearCookie(COOKIE, { path: '/' });
+  require('./support-view').clear(res);
+  if (req.support && req.support.admin) back = req.support.admin;
   return back;
 }
 
 async function load(req, res, next) {
   req.person = null;
-  const raw = req.cookies && req.cookies[COOKIE];
-  if (raw) {
+  req.support = null;
+  // A support view (support-view.js) has its own cookie, read before (and instead of) the person's own sign-in.
+  const SV = require('./support-view');
+  const svSid = SV.sidFrom(req);
+  if (req.cookies && req.cookies[SV.COOKIE] && !svSid) SV.clear(res);
+  const raw = svSid ? null : req.cookies && req.cookies[COOKIE];
+  if (svSid || raw) {
     try {
-      const { sid } = jwt.verify(raw, config.sessionSecret);
-      const p = await db.one('SELECT p.*, s.id AS sid, s.fam AS s_fam, s.via_gate AS s_gate, s.unit_id AS s_unit FROM sessions s JOIN people p ON p.id = s.person_id WHERE s.id = $1 AND s.expires_at > now()', [sid]);
-      if (p && p.s_fam && !(await require('./gate').famLive(p.s_fam))) {
-        // Signed out on MemberGate or an Oxi site: this session ends too.
+      const sid = svSid || jwt.verify(raw, config.sessionSecret).sid;
+      const p = await db.one(`SELECT p.*, s.id AS sid, s.fam AS s_fam, s.via_gate AS s_gate, s.unit_id AS s_unit, s.support AS s_support FROM sessions s JOIN people p ON p.id = s.person_id
+                               WHERE s.id = $1 AND s.expires_at > now() AND ${svSid ? 's.support IS NOT NULL' : 's.support IS NULL'}`, [sid]);
+      if (svSid && !p) {
+        SV.clear(res); // the view ended
+      } else if (p && p.s_fam && !(await require('./gate').famLive(p.s_fam))) {
+        // Signed out on MemberGate or an Oxi site (or the support view ended): this session ends too.
         await db.query('DELETE FROM sessions WHERE fam = $1', [p.s_fam]);
-        res.clearCookie(COOKIE, { path: '/' });
+        if (svSid) SV.clear(res); else res.clearCookie(COOKIE, { path: '/' });
       } else if (p) {
-        req.sid = p.sid; req.viaGate = !!p.s_gate;
+        req.sid = p.sid; req.viaGate = !!p.s_gate; req.support = p.s_support || null;
         if (p.s_unit) req.unit = await db.one('SELECT * FROM units WHERE id = $1', [p.s_unit]);
-        delete p.sid; delete p.s_fam; delete p.s_gate; delete p.s_unit; req.person = p;
+        delete p.sid; delete p.s_fam; delete p.s_gate; delete p.s_unit; delete p.s_support; req.person = p;
       }
     } catch { /* stale cookie */ }
   }
@@ -133,6 +143,7 @@ async function load(req, res, next) {
   res.locals.person = req.person;
   res.locals.staff = req.staff;
   res.locals.unit = req.unit || null;
+  res.locals.support = req.support;
   next();
 }
 

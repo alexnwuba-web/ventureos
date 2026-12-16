@@ -13,7 +13,8 @@
  *  - It lives only as long as the MemberGate sign-in it came from (fam): asked at most every 15 seconds (an outage keeps
  *    people signed in), and signing out here signs out on MemberGate and every Oxi site.
  *  - A token is used once. Group officers' rights in the token are ignored and not kept: what a member does in VentureOS is
- *    private to them and ScaleGate, and a support view from Oxi Admin is refused.
+ *    private to them and ScaleGate. Group officers cannot see it; Oxi's own staff can, through a read-only support view
+ *    (token claim sv, ./support-view.js), which never creates or changes anything.
  */
 const jwt = require('jsonwebtoken');
 const config = require('./config');
@@ -29,10 +30,16 @@ function verify(token) {
     throw Object.assign(new Error('That link is not valid or has expired. Open VentureOS again from your group on MemberGate.'), { status: 400 });
   }
   if (!p.sub || !UUID.test(String(p.sub)) || !p.email || !p.jti) throw Object.assign(new Error('That link is incomplete.'), { status: 400 });
-  // A member's VentureOS is private between them and ScaleGate. A "view as this user" session from Oxi Admin (claim sv) must
-  // never open it, even if MemberGate were to send one.
-  if (p.sv) throw Object.assign(new Error('VentureOS is private to the member and cannot be opened in a support view.'), { status: 403 });
   return p;
+}
+
+/** For a support view: the person already in VentureOS (never created, never changed); null when they have not used VentureOS. */
+async function lookup(p, q = db) {
+  const used = await q.one('INSERT INTO used_tokens (jti) VALUES ($1) ON CONFLICT DO NOTHING RETURNING jti', [String(p.jti)]);
+  if (!used) throw Object.assign(new Error('That link has already been used. Open the view again from Oxi Admin.'), { status: 400 });
+  let person = await q.one('SELECT * FROM people WHERE membergate_id = $1', [p.sub]);
+  if (!person && p.email_verified) person = await q.one('SELECT * FROM people WHERE lower(email) = lower($1) AND membergate_id IS NULL', [String(p.email).trim()]);
+  return person;
 }
 
 /** Saves who the token says the person is and which group they came from; returns { person, unit }. */
@@ -115,4 +122,4 @@ function devToken(claims) {
   return jwt.sign({ jti: require('crypto').randomUUID(), ...claims }, config.gate.secret, { algorithm: 'HS256', audience: config.gate.audience, issuer: 'membergate', expiresIn: '2m' });
 }
 
-module.exports = { verify, absorb, startSession, famLive, liveSeen, signOutEverywhere, membergate, devToken };
+module.exports = { verify, lookup, absorb, startSession, famLive, liveSeen, signOutEverywhere, membergate, devToken };

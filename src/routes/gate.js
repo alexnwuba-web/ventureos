@@ -14,6 +14,16 @@ const safeNext = (n) => (typeof n === 'string' && n.startsWith('/') && !n.starts
 
 r.get('/gate/enter', async (req, res) => {
   const p = gate.verify(req.query.token);
+  // A support view from Oxi Admin: read-only pages of a member who already uses VentureOS, in a session of its own.
+  if (p.sv) {
+    const SV = require('../support-view');
+    const support = SV.fromClaim(p.sv);
+    if (!support) return res.status(400).render('public/message', { title: 'Support view ended', message: 'This support view has ended. Open the member again from Oxi Admin → View as a user.', back: '/' });
+    const who = await gate.lookup(p);
+    if (!who) return res.status(404).render('public/message', { title: 'Nothing to see yet', message: 'This member has not used VentureOS yet, so there is nothing to show.', back: '/' });
+    await SV.start(res, who.id, p.fam, support);
+    return res.redirect(safeNext(req.query.next));
+  }
   const { person, unit } = await db.tx((q) => gate.absorb(p, q));
   // Registrations made earlier with the same confirmed email become this person's.
   if (p.email_verified) await db.query('UPDATE event_registrations SET person_id = $1 WHERE person_id IS NULL AND lower(email) = lower($2)', [person.id, person.email]);

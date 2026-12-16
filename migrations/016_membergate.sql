@@ -8,6 +8,8 @@ ALTER TABLE people ADD COLUMN IF NOT EXISTS membergate_id uuid UNIQUE;
 ALTER TABLE sessions ADD COLUMN IF NOT EXISTS fam uuid;
 ALTER TABLE sessions ADD COLUMN IF NOT EXISTS via_gate boolean NOT NULL DEFAULT false;
 ALTER TABLE sessions ADD COLUMN IF NOT EXISTS unit_id uuid;
+-- A support view from Oxi Admin (read-only; see src/support-view.js): who opened it, why and until when.
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS support jsonb;
 CREATE INDEX IF NOT EXISTS sessions_fam ON sessions (fam) WHERE fam IS NOT NULL;
 
 -- The MemberGate groups people come from: name and look, so VentureOS shows "back to <group>" in the group's colours.

@@ -85,9 +85,9 @@ less sponsorship, repayments, write-offs and conversions, with a running balance
 
 ## MemberGate: members arrive from their group's console (December 2026)
 
-A MemberGate group that switches the VentureOS module on gives each member a VentureOS tab that opens VentureOS signed in (`GET /gate/enter`, `src/gate.js`). **What a member does here is private between them and ScaleGate**: nothing is shown in MemberGate and VentureOS gives it nothing (there is no feed or API for MemberGate to read), group officers cannot see it, and Oxi staff cannot either.
+A MemberGate group that switches the VentureOS module on gives each member a VentureOS tab that opens VentureOS signed in (`GET /gate/enter`, `src/gate.js`). **What a member does here is private between them and ScaleGate**: nothing is shown in MemberGate and VentureOS gives it nothing (there is no feed or API for MemberGate to read), group officers cannot see it. Oxi's own staff can: in Oxi Admin, VentureOS → a member's page (applications, meetings, visits, introductions), and "Open VentureOS as the member" (read-only).
 
-- The link is signed by MemberGate (HS256, audience `oxi-ventureos`) and used once. A token carrying a support view (`sv`, "view as this user" from Oxi Admin) is refused, so a member's VentureOS can never be opened that way.
+- The link is signed by MemberGate (HS256, audience `oxi-ventureos`) and used once. A token carrying a support view (`sv`, "view as this user" from Oxi Admin) opens the member's own pages **read-only** (`src/support-view.js`): a session of its own (cookie `vos_sv`), every change refused, the red bar on every page, nothing created for a member who has never used VentureOS, no staff rights, and it ends with the view.
 - The person is matched by their MemberGate account, or by email only when MemberGate has confirmed it. An unconfirmed email never reaches someone else's applications. Group officer rights in the token are ignored and not kept.
 - A session that started on MemberGate has **no staff rights**, whoever the person is; staff sign in on VentureOS itself. Hand-off links cannot target `/staff`.
 - The session lasts only as long as the MemberGate sign-in it came from (checked every 15 seconds; an outage keeps people in). Signing out here signs out of MemberGate and every Oxi site and goes back to the group.

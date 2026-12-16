@@ -49,6 +49,9 @@ function createApp() {
   });
 
   app.use(auth.load);
+  // Support view from Oxi Admin (support-view.js): read-only, the red bar on every page, and its own addresses.
+  app.use(require('./support-view').guard());
+  app.use(require('./support-view').routes());
   app.use((req, res, next) => { Object.assign(res.locals, helpers, { path: req.path, config, v: ASSET_V }); next(); });
 
   // Express 4 does not pass async errors on by itself.
