@@ -26,6 +26,14 @@
     </span>
   </div>
 </div>
+<% if (locals.unit) { const back = unit.portal_url ? unit.portal_url.replace(/\/$/, '') + '/m/ventureos' : null; %>
+<div class="sgbar" style="<%= unit.brand ? 'background:' + unit.brand + ';color:#fff' : '' %>">
+  <div class="wrap">
+    <span class="sgbar__lead">You came from <b><%= unit.name %></b> on MemberGate</span>
+    <% if (back) { %><span class="sgbar__links"><a href="<%= back %>" style="<%= unit.brand ? 'color:#fff' : '' %>">← Back to <%= unit.name %></a></span><% } %>
+  </div>
+</div>
+<% } %>
 <header class="top">
   <div class="wrap">
     <div class="brand"><a class="brand__home" href="/" aria-label="VentureOS home"><img class="mark" src="/static/img/ventureos-mark-ink.svg" alt=""><b>Venture<i>OS</i></b></a><a class="brand__by" href="<%= sgA.url %>" target="_blank" rel="noopener">by ScaleGate Africa</a></div>

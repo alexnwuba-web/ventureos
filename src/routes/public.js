@@ -119,6 +119,9 @@ r.post('/partner', async (req, res) => {
 });
 r.PARTNER_INTERESTS = PARTNER_INTERESTS;
 
-r.post('/signout', async (req, res) => { await auth.endSession(req, res); res.redirect('/'); });
+r.post('/signout', async (req, res) => {
+  const back = await auth.endSession(req, res);
+  res.redirect(back && /^https:\/\//.test(back) ? back : '/');
+});
 
 module.exports = r;
