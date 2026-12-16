@@ -64,6 +64,7 @@ function createApp() {
   };
   // Oxi languages: the person's language, saved from the picker in the top menu (routes/lang.js).
   app.use(wrap(require('./routes/lang')));
+  app.use(wrap(require('./routes/gate')));
   app.use(wrap(require('./routes/public')));
   app.use(wrap(require('./routes/africa')));
   app.use(wrap(require('./routes/providers')));

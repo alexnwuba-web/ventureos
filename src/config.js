@@ -39,5 +39,14 @@ module.exports = {
     oxiai: { name: 'OxiAi', url: env.OXIAI_URL === undefined ? 'https://oxiai.com' : env.OXIAI_URL },
     oxiacademy: { name: 'OxiAcademy', url: env.OXIACADEMY_URL === undefined ? 'https://oxiai.com' : env.OXIACADEMY_URL },
   },
+  // MemberGate module: a group's members reach their VentureOS account from their MemberGate console. MemberGate signs a
+  // two-minute hand-off token with GATE_MODULE_SECRET (the same value on both sides) and reads the console feed with
+  // GATE_MODULE_KEY. Without the secret the link is off.
+  gate: {
+    url: (env.GATE_URL || 'https://membergate.org').replace(/\/$/, ''),
+    secret: env.GATE_MODULE_SECRET || (prod ? '' : 'dev-gate-secret'),
+    key: env.GATE_MODULE_KEY || (prod ? '' : 'dev-gate-key'),
+    audience: 'oxi-ventureos',
+  },
   org: { name: 'ScaleGate Africa', product: 'VentureOS', address: '18A Sinari Daranijo Street, Victoria Island, Lagos', email: env.VENTUREOS_CONTACT || 'alex@scalegate.org' },
 };

@@ -83,6 +83,16 @@ less sponsorship, repayments, write-offs and conversions, with a running balance
 - **Scoping**: on each application staff record the pathway, priorities and commercial terms before work starts.
 - Events are created by OxiEvents, not here. Concierge, the service catalogue, provider credentials and the clearance process are later phases.
 
+## MemberGate: VentureOS inside a group's member console (December 2026)
+
+A MemberGate group that switches the VentureOS module on shows each member's "my account" here inside its member console (applications, meetings, follow-ups and requested documents, visits, briefs, questions, introductions, events). Members arrive through a signed one-time link from MemberGate (`GET /gate/enter`, `src/gate.js`) and MemberGate reads a short feed of their own items (`GET /api/gate/v1/console`, `src/domain/gate-console.js`).
+
+- The person is matched by their MemberGate account, or by email only when MemberGate has confirmed it. An unconfirmed email never reaches someone else's applications.
+- A session that started on MemberGate has **no staff rights**, whoever the person is; staff sign in on VentureOS itself. Hand-off links cannot target `/staff`.
+- The session lasts only as long as the MemberGate sign-in it came from (checked every 15 seconds; an outage keeps people in). Signing out here signs out of MemberGate and every Oxi site and goes back to the group.
+- The page shows a "You came from <group>" bar in the group's colour with a way back (`units`, `unit_people`, migration `016_membergate.sql`).
+- Settings: `GATE_URL` (https://membergate.org), `GATE_MODULE_SECRET`, `GATE_MODULE_KEY` (the same two values as MemberGate's `VENTUREOS_MODULE_SECRET` and `VENTUREOS_MODULE_KEY`). `Switch-on-VentureOS-in-MemberGate.bat` in the Oxi repo sets both sides on the Lagos server. Test: `test/membergate.test.js`.
+
 ## Put it on the Lagos server
 
 1. Download this code from GitHub (green **Code** button → **Download ZIP**) and unzip it.

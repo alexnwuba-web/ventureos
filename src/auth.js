@@ -84,15 +84,30 @@ const google = {
   },
 };
 
-async function startSession(res, personId) {
-  const s = await db.one(`INSERT INTO sessions (person_id, expires_at) VALUES ($1, now() + make_interval(days => $2)) RETURNING id`, [personId, DAYS]);
-  res.cookie(COOKIE, jwt.sign({ sid: s.id }, config.sessionSecret, { expiresIn: `${DAYS}d` }),
-    { httpOnly: true, sameSite: 'lax', secure: config.prod, path: '/', maxAge: DAYS * 864e5 });
+function setCookie(res, sid, days = DAYS) {
+  res.cookie(COOKIE, jwt.sign({ sid }, config.sessionSecret, { expiresIn: `${days}d` }),
+    { httpOnly: true, sameSite: 'lax', secure: config.prod, path: '/', maxAge: days * 864e5 });
 }
 
+async function startSession(res, personId) {
+  const s = await db.one(`INSERT INTO sessions (person_id, expires_at) VALUES ($1, now() + make_interval(days => $2)) RETURNING id`, [personId, DAYS]);
+  setCookie(res, s.id, DAYS);
+}
+
+/** Ends the session. A session that came from MemberGate ends there too (and on every Oxi site); returns where the person
+ * goes back to (their group on MemberGate) or null. */
 async function endSession(req, res) {
-  if (req.sid) await db.query('DELETE FROM sessions WHERE id = $1', [req.sid]);
+  let back = null;
+  if (req.sid) {
+    const s = await db.one('DELETE FROM sessions WHERE id = $1 RETURNING fam, unit_id', [req.sid]);
+    if (s && s.fam) {
+      await require('./gate').signOutEverywhere(s.fam);
+      const u = s.unit_id ? await db.one('SELECT portal_url FROM units WHERE id = $1', [s.unit_id]) : null;
+      back = u && u.portal_url ? u.portal_url : null;
+    }
+  }
   res.clearCookie(COOKIE, { path: '/' });
+  return back;
 }
 
 async function load(req, res, next) {
@@ -101,13 +116,23 @@ async function load(req, res, next) {
   if (raw) {
     try {
       const { sid } = jwt.verify(raw, config.sessionSecret);
-      const p = await db.one('SELECT p.*, s.id AS sid FROM sessions s JOIN people p ON p.id = s.person_id WHERE s.id = $1 AND s.expires_at > now()', [sid]);
-      if (p) { req.sid = p.sid; delete p.sid; req.person = p; }
+      const p = await db.one('SELECT p.*, s.id AS sid, s.fam AS s_fam, s.via_gate AS s_gate, s.unit_id AS s_unit FROM sessions s JOIN people p ON p.id = s.person_id WHERE s.id = $1 AND s.expires_at > now()', [sid]);
+      if (p && p.s_fam && !(await require('./gate').famLive(p.s_fam))) {
+        // Signed out on MemberGate or an Oxi site: this session ends too.
+        await db.query('DELETE FROM sessions WHERE fam = $1', [p.s_fam]);
+        res.clearCookie(COOKIE, { path: '/' });
+      } else if (p) {
+        req.sid = p.sid; req.viaGate = !!p.s_gate;
+        if (p.s_unit) req.unit = await db.one('SELECT * FROM units WHERE id = $1', [p.s_unit]);
+        delete p.sid; delete p.s_fam; delete p.s_gate; delete p.s_unit; req.person = p;
+      }
     } catch { /* stale cookie */ }
   }
-  req.staff = req.person && req.person.staff_role && req.person.staff_active !== false ? req.person.staff_role : null;
+  // A session that came from MemberGate never carries staff rights: staff sign in on VentureOS itself.
+  req.staff = req.person && !req.viaGate && req.person.staff_role && req.person.staff_active !== false ? req.person.staff_role : null;
   res.locals.person = req.person;
   res.locals.staff = req.staff;
+  res.locals.unit = req.unit || null;
   next();
 }
 
@@ -122,4 +147,4 @@ const requireStaff = (...roles) => (req, res, next) => {
   return next(Object.assign(new Error('This page is for ScaleGate Africa staff.'), { status: 403 }));
 };
 
-module.exports = { COOKIE, sendCode, checkCode, personFor, google, startSession, endSession, load, requirePerson, requireStaff, normEmail, validEmail };
+module.exports = { COOKIE, setCookie, sendCode, checkCode, personFor, google, startSession, endSession, load, requirePerson, requireStaff, normEmail, validEmail };
