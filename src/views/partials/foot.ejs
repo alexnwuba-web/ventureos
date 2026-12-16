@@ -1,10 +1,20 @@
 </main>
 <% const eco = config.ecosystem; %>
+<section class="sgfoot">
+  <div class="wrap">
+    <div class="sgfoot__brand"><img src="/static/img/scalegate-logo.png" alt="ScaleGate" width="190" height="39"><p class="sgfoot__tag">Build. Enter. <b>Scale.</b></p>
+      <p class="small">An impact accelerator in The Hague, with its African hub in Lagos. We open the door to Europe, and to Africa, and walk through it with you. VentureOS is the front gate.</p></div>
+    <div class="sgfoot__cols">
+      <div><h4>Go through the gate</h4><ul><li><a href="/offers/book">Tell us what you need</a></li><li><a href="/offers">Into Europe</a></li><li><a href="/services">Setting up in Africa</a></li><li><a href="/#apply">Apply for funding</a></li></ul></div>
+      <div><h4>ScaleGate</h4><ul><li><a href="<%= config.scalegate.europe.url %>" target="_blank" rel="noopener"><%= config.scalegate.europe.host %></a> <span>The Hague</span></li><li><a href="<%= config.scalegate.africa.url %>" target="_blank" rel="noopener"><%= config.scalegate.africa.host %></a> <span>Lagos</span></li><li><a href="mailto:<%= config.org.email %>"><%= config.org.email %></a></li></ul></div>
+    </div>
+  </div>
+</section>
 <footer class="foot">
   <div class="wrap">
     <div class="cols">
       <div>
-        <img src="/static/img/ventureos-lockup-paper.svg" alt="VentureOS" style="height:46px;width:auto">
+        <img src="/static/img/ventureos-lockup-paper.svg" alt="VentureOS" style="height:46px;width:auto"><p class="small" style="color:#a69b8d;margin:6px 0 0">VentureOS, the front gate of ScaleGate</p>
         <p class="tag">Make. Grow. <i>Create.</i></p>
         <p class="small" style="color:#a69b8d;margin:0;max-width:300px">The way into ScaleGate — ScaleGate Africa's front door in Lagos. Applying is free, always.</p>
       </div>
@@ -22,7 +32,7 @@
         <li><% if (eco.oxiacademy.url) { %><a href="<%= eco.oxiacademy.url %>" rel="noopener" target="_blank">OxiAcademy</a><% } else { %>OxiAcademy<% } %> <span style="color:#a69b8d">— learning for founders</span></li></ul></div>
     </div>
     <div class="threads" data-threads="44" aria-hidden="true"></div>
-    <div class="fine"><span>VentureOS by <a href="<%= config.scalegate.africa.url %>" target="_blank" rel="noopener">ScaleGate Africa</a>, part of <a href="<%= config.scalegate.europe.url %>" target="_blank" rel="noopener">ScaleGate</a> · <%= config.org.address %></span><span><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · Lagos · The Hague</span></div>
+    <div class="fine"><span>VentureOS is the front gate of <a href="<%= config.scalegate.europe.url %>" target="_blank" rel="noopener">ScaleGate</a>, operated by <a href="<%= config.scalegate.africa.url %>" target="_blank" rel="noopener">ScaleGate Africa</a> · <%= config.org.address %></span><span><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · Lagos · The Hague</span></div>
   </div>
 </footer>
 <nav class="scrollnav" aria-label="Page scrolling">
